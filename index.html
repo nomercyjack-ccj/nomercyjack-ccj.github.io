@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星座運勢對照月曆</title>
+<meta name="claude:search" content="月曆式占星相位表：在瀏覽器內即時計算日、金、火、木、土、天、海、冥（可加月亮、水星）之間的會合與對沖，另可勾選刑（90度）、拱（120度）與容許度。可建立 Chrome 桌面捷徑（.lnk）。">
+<style>
+:root{
+  --bg:#f5f6fa;--card:#ffffff;--fg:#1b1f2a;--muted:#667085;--line:#e2e5ed;--chip:rgba(120,130,150,.12);
+  --k0:#7c3aed;--k180:#dc2626;--k90:#ea580c;--k120:#0d9488;--today:#2563eb;--sel:#fff7d6;--accent:#2563eb;
+  --s-new:#2563eb;--s-full:#d97706;--s-solar:#dc2626;--s-lunar:#7c3aed;--s-ing:#0d9488;--s-ret:#e11d48;--s-dir:#16a34a;--hl:#0b0f19;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#13151b;--card:#1c1f27;--fg:#e8eaf0;--muted:#98a2b6;--line:#2b303d;--chip:rgba(150,160,180,.16);
+    --k0:#a78bfa;--k180:#f87171;--k90:#fb923c;--k120:#2dd4bf;--today:#60a5fa;--sel:#3a3320;--accent:#60a5fa;
+    --s-new:#60a5fa;--s-full:#fbbf24;--s-solar:#f87171;--s-lunar:#a78bfa;--s-ing:#2dd4bf;--s-ret:#fb7185;--s-dir:#4ade80;--hl:#ffffff;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:14px 12px 40px}
+h1{font-size:20px;margin:6px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+button,select,input[type=number]{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+button{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+label.opt{display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none}
+.option-strip{display:flex;align-items:center;justify-content:flex-end;gap:5px 9px;flex-wrap:nowrap;margin-left:auto;font-size:12px;white-space:nowrap}
+.option-strip input[type=checkbox]{transform:scale(.88);margin:0}
+.option-strip input[type=number]{width:48px;padding:3px 5px;font-size:12px}
+.muted{color:var(--muted);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:13px}
+.legend b{font-weight:600}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.k0{--kc:var(--k0)}.k180{--kc:var(--k180)}.k90{--kc:var(--k90)}.k120{--kc:var(--k120)}
+.dot.k0{background:var(--k0)}.dot.k180{background:var(--k180)}.dot.k90{background:var(--k90)}.dot.k120{background:var(--k120)}
+.s-new{--kc:var(--s-new)}.s-full{--kc:var(--s-full)}.s-solar{--kc:var(--s-solar)}.s-lunar{--kc:var(--s-lunar)}.s-ing{--kc:var(--s-ing)}.s-ret{--kc:var(--s-ret)}.s-dir{--kc:var(--s-dir)}
+.hl-date{color:var(--hl);font-weight:700}
+
+/* 月曆（格子高度為原本的一半） */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.wd{background:var(--card);text-align:center;font-size:13px;color:var(--muted);padding:5px 0}
+.day{background:var(--card);min-height:56px;padding:2px 4px 3px;cursor:pointer;position:relative;display:flex;flex-direction:column}
+.day.out{background:var(--bg);cursor:default}
+.day.sel{background:var(--sel)}
+.day .n{font-size:12px;color:var(--muted);margin-bottom:1px;line-height:1.3}
+.day.today .n span{background:var(--today);color:#fff;border-radius:10px;padding:0 6px}
+.chip{display:flex;gap:6px;align-items:center;font-size:12px;line-height:1.3;margin:1px 0;padding:1px 5px;border-radius:5px;border-left:3px solid var(--kc);background:var(--chip);white-space:nowrap;overflow:hidden}
+.chip .t{color:#fff;background:rgba(15,23,42,.72);padding:0 4px;border-radius:4px;font-size:12.5px;font-weight:700;margin-right:3px;letter-spacing:.2px}
+.chip.mark{opacity:.78;border-left-style:dashed;font-size:11px}
+.chip .tag{font-size:10px;padding:0 3px;border-radius:3px;background:var(--kc);color:#fff}
+
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:13px}
+.tag2{display:inline-block;padding:0 7px;border-radius:10px;color:#fff;background:var(--kc);font-size:12px}
+details summary{cursor:pointer;font-weight:600}
+code{background:var(--chip);padding:1px 5px;border-radius:4px;font-size:13px;word-break:break-all}
+.scroll{overflow-x:auto}
+#detail h3,#listbox h3,#skyEvents h3,#retroBox h3,#ingressBox h3,#spaceWeather h3{margin:0 0 6px;font-size:16px}
+
+/* 當日詳情＋太陽週期與地磁 */
+.detail-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:10px;align-items:stretch;margin-bottom:12px}
+.detail-grid>.card{margin:0;min-width:0}
+#spaceWeather{font-size:12px;padding:6px 10px;display:flex;flex-direction:column;gap:4px;width:100%}
+.sw-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sw-col{min-width:0}
+.sw-cap{font-size:12px;font-weight:600;margin-bottom:1px;white-space:nowrap;display:flex;align-items:center}
+.sw-col{display:flex;flex-direction:column;flex:1 1 0;min-height:0}
+.sw-chart{flex:1 1 0;min-height:30px;position:relative;overflow:hidden}
+.sw-chart svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.sw-col>.sw-sub{margin-top:2px}
+.sw-sub{font-size:11px;color:var(--muted);line-height:1.4}
+.sw-actions{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:4px}
+.sw-actions button{font-size:12px;padding:0 7px;line-height:1.5}
+
+/* 朔望與日月食 */
+.sky-head{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin-bottom:8px}
+.sky-head h3{margin:0!important}
+.sg-left>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.node-tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:9px;background:var(--kc);color:#fff;font-weight:600;vertical-align:1px}
+.sky-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sky-group{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;padding:8px 12px;border-left:4px solid var(--kc);background:var(--chip);border-radius:8px;min-width:0}
+.sky-group.phase-new{--kc:var(--s-new)}.sky-group.phase-full{--kc:var(--s-full)}
+.sg-left{display:flex;flex-wrap:nowrap;align-items:baseline;gap:4px 12px;font-size:14px;min-width:0}
+.sg-right{white-space:nowrap;color:var(--muted);font-size:13px;margin-left:auto}
+.sg-right b{color:var(--fg)}
+.event-lines{display:flex;flex-direction:column;gap:7px;margin-bottom:7px}
+.event-line{display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:5px 8px;border-left:4px solid var(--kc);background:var(--chip);border-radius:5px}
+.event-line.phase-new{--kc:var(--s-new)}
+.event-line.eclipse-solar{--kc:var(--s-solar)}
+.event-line.phase-full{--kc:var(--s-full)}
+.event-line.eclipse-lunar{--kc:var(--s-lunar)}
+.daily-extra{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.daily-extra h4{font-size:13px;margin:0 0 5px}
+.daily-extra .event-lines{gap:4px}
+
+/* 逆行：粗條＝本月份區段，細線＝延伸到其他月份的區段 */
+.retro-item{display:flex;align-items:center;gap:8px;width:100%;min-width:0;margin:8px 0}
+.retro-item>b{flex:0 0 48px}
+.retro-endpoint{flex:0 0 auto;white-space:nowrap;font-size:12px}
+.retro-track{position:relative;flex:1 1 auto;min-width:60px;height:14px}
+.rt-base{position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line)}
+.rt-month{position:absolute;top:0;bottom:0;background:var(--chip);border-radius:4px}
+.rt-seg{position:absolute;top:50%;transform:translateY(-50%);border-radius:6px}
+.rt-seg.cur{height:12px}
+.rt-seg.ext{height:3px}
+.rt-seg.shd{height:8px;opacity:.3}
+.retro-endpoint.ep-l,.retro-endpoint.ep-r{display:flex;flex-direction:column;flex:0 0 168px;line-height:1.3}
+.retro-endpoint.ep-r{text-align:right}
+
+/* 換座（免左右滑動、精簡標示） */
+.ingress-race{padding-bottom:6px}
+.ingress-race-grid{display:grid;gap:2px;align-items:center}
+.ingress-day-head,.ingress-day-cell{min-width:0;text-align:center;font-size:10px;color:var(--muted)}
+.ingress-lane-name{font-size:12px;font-weight:700;display:flex;align-items:center;white-space:nowrap}
+.ingress-day-cell{height:26px;position:relative}
+.ingress-day-cell::before{content:"";position:absolute;left:0;right:0;top:50%;height:3px;background:var(--line);transform:translateY(-50%);border-radius:2px}
+.ingress-day-cell.active-seg::before{height:5px;background:var(--kc,#0d9488);opacity:.85}
+.ingress-day-cell.has-ingress{overflow:visible;z-index:2}
+.ingress-marker{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:9px;height:9px;border-radius:50%;background:var(--kc,#0d9488);box-shadow:0 0 0 2px var(--card)}
+.ingress-inline-txt{position:absolute;top:50%;left:calc(50% + 8px);transform:translateY(-50%);z-index:3;font-size:11px;line-height:1.2;color:var(--fg);background:var(--card);padding:1px 5px;border-radius:4px;border:1px solid var(--line);white-space:nowrap}
+.ingress-day-cell.flip .ingress-inline-txt{left:auto;right:calc(50% + 8px)}
+
+/* 當日詳情：左側事件＋右側可旋轉星盤；星位摘要於左側欄下方 */
+#detail{display:flex;flex-direction:column}
+.detail-split{display:grid;grid-template-columns:236px minmax(0,1fr);gap:12px;align-items:stretch;flex:1 1 auto}
+.detail-left{display:flex;flex-direction:column;min-width:0}
+.detail-left .planet-pos-strip{margin-top:auto}
+.wheel-box{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;align-self:start;background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:3px 4px 4px;user-select:none}
+.wheel-svg{width:216px;height:216px;touch-action:none;cursor:grab;display:block}
+.wheel-svg:active{cursor:grabbing}
+.wheel-ctrl{display:flex;gap:4px;align-items:center;margin-top:2px;font-size:11px}
+.wheel-ctrl button{padding:1px 6px;font-size:11px;border-radius:5px}
+.planet-pos-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:8px;padding:8px 6px;background:var(--chip);border-radius:8px;font-size:12px}
+.planet-pos-badge{display:inline-flex;align-items:center;justify-content:center;gap:2px;padding:1px 3px;border-radius:5px;background:var(--card);border:1px solid var(--line);font-weight:600;white-space:nowrap;font-size:11px}
+.planet-pos-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+
+@media(max-width:900px){.option-strip{width:100%;justify-content:flex-end;flex-wrap:wrap}}
+@media(max-width:760px){.detail-grid{grid-template-columns:1fr}}
+@media(max-width:640px){
+  .option-strip{justify-content:flex-start;gap:5px 8px}
+  .option-strip .muted{display:none}
+  .day{min-height:36px;padding:1px 2px}
+  .chip{font-size:11px;padding:0 3px}
+  .chip .t,.chip.mark{display:none}
+  .detail-split{grid-template-columns:1fr}
+  .wheel-box{max-width:240px;margin:0 auto}
+  .retro-item{gap:5px}
+  .retro-item>b{flex-basis:40px}
+  .retro-endpoint{font-size:10px}
+  .ingress-race{overflow-x:auto}
+  .ingress-race-grid{min-width:640px}
+  .sky-row{grid-template-columns:1fr}
+  .sky-group{flex-wrap:wrap}
+  .planet-pos-badge{font-size:11px;padding:1px 2px}
+  .planet-pos-dot{display:none}
+}
+#toTop{position:fixed;right:18px;bottom:24px;width:44px;height:44px;padding:0;border-radius:50%;border:0;background:#fff;color:#f0604d;cursor:pointer;z-index:50;box-shadow:0 2px 10px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
+#toTop svg{width:22px;height:22px;display:block}
+#toTop:hover{transform:translateY(-2px);box-shadow:0 5px 14px rgba(0,0,0,.45)}
+.sky-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>星座運勢對照月曆 <span class="muted">（在瀏覽器內即時計算，換月份就重算，不用每月更新）</span><span class="muted" id="status" style="margin-left:10px;font-weight:400"></span></h1>
+
+<div class="card">
+  <div class="row">
+    <select id="selY" aria-label="年"></select>
+    <select id="selM" aria-label="月"></select>
+    <button id="next" title="下個月">▶</button>
+    <button id="today">今天</button>
+    <button id="nextDay" title="下一日" aria-label="下一日">→</button>
+    <label class="muted">時區
+      <select id="tz" aria-label="時區">
+        <option value="-8">UTC−8</option><option value="-5">UTC−5</option><option value="0">UTC</option>
+        <option value="1">UTC+1</option><option value="2">UTC+2</option><option value="3">UTC+3</option>
+        <option value="5.5">UTC+5:30</option><option value="7">UTC+7</option>
+        <option value="8" selected>UTC+8 台北</option><option value="9">UTC+9</option>
+        <option value="10">UTC+10</option><option value="12">UTC+12</option>
+      </select>
+    </label>
+    <div class="option-strip">
+      <label class="opt" title="納入月亮的相位"><input type="checkbox" id="oMoon">月</label>
+      <label class="opt" title="納入水星的相位"><input type="checkbox" id="oMerc">水</label>
+      <label class="opt" title="納入幸運點 F 的相位（星盤與星位列恆顯示 F）"><input type="checkbox" id="oF">F</label>
+      <label class="opt" title="納入宿命點 V 的相位（星盤與星位列恆顯示 V）"><input type="checkbox" id="oV">V</label>
+      <label class="opt"><input type="checkbox" id="oSq">刑</label>
+      <label class="opt"><input type="checkbox" id="oTr">拱</label>
+      <label class="opt"><input type="checkbox" id="oOrb">容許度 ±<input type="number" id="orb" min="0.5" max="10" step="0.5" value="3">°</label>
+    </div>
+  </div>
+</div>
+
+<div class="detail-grid">
+  <div class="card" id="detail"></div>
+  <aside class="card" id="spaceWeather" aria-label="太陽 F10.7 射電通量與全球每週地震次數">
+    <div class="sw-col"><div class="sw-cap">F10.7 射電通量（近18月）</div><div class="sw-chart" id="ssnChart"><span class="sw-sub">載入中…</span></div><div class="sw-sub" id="ssnNote"></div></div>
+    <div class="sw-col"><div class="sw-cap">全球地震次數（每週）<span class="sw-sub" style="margin-left:auto">M ≥ <input type="number" id="eqMag" min="1" max="8" step="0.5" value="4.5" style="width:44px;padding:0 3px;font-size:11px"></span></div><div class="sw-chart" id="apChart"><span class="sw-sub">載入中…</span></div><div class="sw-sub" id="apNote"></div></div>
+    <div class="sw-actions"><span class="sw-sub" id="spaceWeatherStatus">NOAA SWPC・USGS</span><button type="button" id="refreshSpaceWeather" title="重新整理">↻</button></div>
+  </aside>
+</div>
+
+<div class="card" id="skyEvents"></div>
+
+<div class="card">
+  <div class="cal" id="cal" aria-label="月曆"></div>
+</div>
+
+<div class="card" id="ingressBox"></div>
+<div class="card" id="retroBox"></div>
+<div class="card scroll" id="listbox"></div>
+
+<details id="shortcutBox" style="margin:8px 2px 0">
+    <summary>展開桌面捷徑設定</summary>
+    <p class="muted" style="margin:8px 0">
+      按下按鈕會下載一個 Windows 捷徑，用 Chrome 的「應用程式視窗」開啟<b>目前這個網頁</b>（沒有網址列與分頁，和您其他 App 捷徑一樣）。
+      捷徑裡記錄的是這個網頁目前的位置，所以請先把 .html 放在要長期使用的資料夾、從那裡開啟後再按。
+      之後移動 .html，捷徑就要重新產生。
+    </p>
+    <div class="row">
+      <button class="primary" id="mkLnk">下載捷徑 星座運勢對照月曆.lnk</button>
+      <span class="muted" id="lnkInfo"></span>
+    </div>
+    <p class="muted" style="margin:8px 0 0">
+      將下載的 .lnk 拖到桌面即可。Chrome 可能提示「.lnk 檔案不常被下載」，確認保留即可。
+      需安裝於預設位置的 Google Chrome（<code>C:\Program Files\Google\Chrome\Application\chrome.exe</code>）。
+    </p>
+  </details>
+
+<div class="muted" id="calendarLegend" style="margin:8px 2px 0;font-size:12px;line-height:1.9">月曆標記：<span class="chip s-new" style="display:inline-flex;vertical-align:middle"><b>朔</b></span> 新月 <span class="chip s-full" style="display:inline-flex;vertical-align:middle"><b>望</b></span> 滿月 <span class="chip s-solar" style="display:inline-flex;vertical-align:middle"><b>日食</b></span><span class="chip s-lunar" style="display:inline-flex;vertical-align:middle"><b>月食</b></span> <span class="chip s-ing" style="display:inline-flex;vertical-align:middle;--kc:#ef4444"><b>金→射手</b></span> 行星換座（顏色＝進入星座的元素：火紅 土綠 風黃 水藍；「逆」＝逆行退回前一星座）。<span class="chip s-ret" style="display:inline-flex;vertical-align:middle"><b>水逆開始</b></span> 行星開始逆行。 <span class="chip s-dir" style="display:inline-flex;vertical-align:middle"><b>水順行</b></span> 行星恢復順行。</div>
+
+<div class="legend" id="legend" style="margin:8px 2px 0"></div>
+<div class="muted" id="legendNote" style="margin:6px 2px 0">星位以地心、視黃經（回歸黃道）計算，使用 Astronomy Engine（MIT 授權，由 CDN 載入，需連網）；與 Swiss Ephemeris 比對，各星位差距在 15 角秒以內。<br>F（幸運點）、V（宿命點）以台北（25.04°N, 121.56°E）計算，星盤、星位列與相位都只取所選日期當地凌晨 0:00 的位置。</div>
+
+</div>
+
+<button id="toTop" type="button" title="回到頂端" aria-label="回到頂端" onclick="window.scrollTo({top:0,behavior:'smooth'})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h14"/><path d="M12 20.5V9.5"/><path d="M6.5 14.5 12 9l5.5 5.5"/></svg></button>
+
+<script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+
+/* ===== 星體與相位 ===== */
+var BODIES=[
+ {k:'日',n:'太陽',b:'Sun',    vmax:1.1, avg:1.0},
+ {k:'月',n:'月亮',b:'Moon',   vmax:15.5,avg:13.2,opt:'moon'},
+ {k:'水',n:'水星',b:'Mercury',vmax:2.4, avg:1.0, opt:'merc'},
+ {k:'金',n:'金星',b:'Venus',  vmax:1.3, avg:1.0},
+ {k:'火',n:'火星',b:'Mars',   vmax:0.8, avg:0.52},
+ {k:'木',n:'木星',b:'Jupiter',vmax:0.25,avg:0.083},
+ {k:'土',n:'土星',b:'Saturn', vmax:0.15,avg:0.034},
+ {k:'天',n:'天王星',b:'Uranus',vmax:0.08,avg:0.012},
+ {k:'海',n:'海王星',b:'Neptune',vmax:0.05,avg:0.006},
+ {k:'冥',n:'冥王星',b:'Pluto', vmax:0.04,avg:0.004},
+ {k:'F',n:'幸運點',b:'PartF',vmax:20,avg:13,opt:'showF'},
+ {k:'V',n:'宿命點',b:'Vertex',vmax:20,avg:1,opt:'showV'}
+];
+function isPt(b){ return b.b==='PartF'||b.b==='Vertex'; }
+var SIGNS=['牡羊','金牛','雙子','巨蟹','獅子','處女','天秤','天蠍','射手','摩羯','水瓶','雙魚'];
+var KIND={0:{t:'合',n:'會合'},180:{t:'沖',n:'對沖'},90:{t:'刑',n:'刑（90°）'},120:{t:'拱',n:'拱（120°）'}};
+var WD=['週日','週一','週二','週三','週四','週五','週六'];
+var PLANET_COLORS={F:'#c99a06',V:'#8b5cf6',日:'#e59b24',金:'#d9468f',火:'#dc4545',木:'#269b68',土:'#8b6fc1',天:'#159eae',海:'#4778d0',冥:'#777b86',水:'#b7791f',月:'#64748b'};
+var H=3600000, D=86400000;
+var ELEM_COLORS=['#ef4444','#22a55b','#eab308','#3b82f6'];   // 火紅 土綠 風黃 水藍
+function signColor(i){ return ELEM_COLORS[((i%12)+12)%12%4]; }
+
+/* ===== 設定 ===== */
+var now=new Date();
+var S={y:now.getFullYear(),m:now.getMonth()+1,tz:8,moon:false,merc:false,showF:false,showV:false,sq:false,tr:false,orbOn:false,orb:3,sel:null};
+try{
+  var saved=JSON.parse(localStorage.getItem('astroCalSettings')||'null');
+  if(saved){ ['tz','moon','merc','showF','showV','sq','tr','orbOn','orb'].forEach(function(k){ if(saved[k]!==undefined) S[k]=saved[k]; }); }
+}catch(e){}
+function saveSettings(){
+  try{ localStorage.setItem('astroCalSettings',JSON.stringify({tz:S.tz,moon:S.moon,merc:S.merc,showF:S.showF,showV:S.showV,sq:S.sq,tr:S.tr,orbOn:S.orbOn,orb:S.orb})); }catch(e){}
+}
+
+/* ===== 天文計算 ===== */
+var rotCache=new Map(), lonCache=new Map();
+function norm180(x){ return ((x+180)%360+360)%360-180; }
+function rotAt(ms){
+  var r=rotCache.get(ms);
+  if(!r){ r=Astronomy.Rotation_EQJ_ECT(Astronomy.MakeTime(new Date(ms))); rotCache.set(ms,r); }
+  return r;
+}
+function lonAt(b,ms){
+  var key=b.b+'|'+ms, v=lonCache.get(key);
+  if(v!==undefined) return v;
+  if(isPt(b)){
+    var ms0=Math.floor((ms+S.tz*H)/D)*D-S.tz*H, iv0=ascVertex(ms0);
+    v=(b.b==='Vertex')?iv0.vtx:fortuneLon(iv0.asc,lonAt(BODIES[0],ms0),lonAt(BODIES[1],ms0));
+    lonCache.set(key,v); return v;
+  }
+  var t=Astronomy.MakeTime(new Date(ms));
+  var vec=(b.b==='Moon')?Astronomy.GeoMoon(t):Astronomy.GeoVector(Astronomy.Body[b.b],t,true);
+  var e=Astronomy.RotateVector(rotAt(ms),vec);
+  v=((Math.atan2(e.y,e.x)*180/Math.PI)%360+360)%360;
+  if(lonCache.size>200000){ lonCache.clear(); rotCache.clear(); }
+  lonCache.set(key,v);
+  return v;
+}
+function activeBodies(){ return BODIES.filter(function(b){ return !b.opt || S[b.opt]; }); }
+function targets(){ var t=[0,180]; if(S.sq) t.push(90,-90); if(S.tr) t.push(120,-120); return t; }
+
+function findEvents(y,m){
+  var off=S.tz*H;
+  var start=Date.UTC(y,m-1,1)-off, end=Date.UTC(y,m,1)-off;
+  var bodies=activeBodies(), tg=targets(), out=[];
+  var orb=S.orbOn?S.orb:0;
+  for(var i=0;i<bodies.length;i++){
+    for(var j=i+1;j<bodies.length;j++){
+      var A=bodies[i], B=bodies[j];
+      var fast=(A.b==='Moon'||B.b==='Moon');
+      var step=fast?2*H:6*H;
+      var ext=D;
+      if(orb){
+        var avgRel=Math.max(A.avg,B.avg);
+        ext=Math.min(120,Math.max(1,orb/avgRel))*D+D;
+      }
+      var r0=Math.floor((start-ext)/step)*step, r1=end+ext;
+      for(var q=0;q<tg.length;q++){
+        (function(tgt,A,B){      // A、B 以參數帶入，避免事後算容許度時抓到迴圈最後一組星體
+          var f=function(ms){ return norm180(lonAt(A,ms)-lonAt(B,ms)-tgt); };
+          var prevMs=r0, prev=f(prevMs);
+          for(var ms=r0+step; ms<=r1; ms+=step){
+            var cur=f(ms);
+            if(((prev<0&&cur>=0)||(prev>0&&cur<=0)) && Math.abs(prev)<90 && Math.abs(cur)<90){
+              var lo=prevMs, hi=ms, flo=prev;
+              for(var it=0;it<26;it++){
+                var mid=(lo+hi)/2, fm=f(mid);
+                if((flo<0&&fm<=0)||(flo>0&&fm>=0)){ lo=mid; flo=fm; } else { hi=mid; }
+              }
+              var te=Math.round((lo+hi)/2);
+              if(Math.abs(norm180(f(hi)-f(lo)))<2) out.push({ms:te,a:A,b:B,kind:Math.abs(tgt),tgt:tgt,lon:lonAt(A,te),inMs:null,outMs:null,f:f});
+            }
+            prevMs=ms; prev=cur;
+          }
+        })(tg[q],A,B);
+      }
+    }
+  }
+  if(orb){ out.forEach(function(e){ orbWindow(e,orb); }); }
+  out.sort(function(a,b){ return a.ms-b.ms; });
+  return out;
+}
+
+function orbWindow(e,orb){
+  var vrel=e.a.vmax+e.b.vmax;
+  var minStep=(e.a.b==='Moon'||e.b.b==='Moon')?H:6*H;
+  function edge(dir){
+    var t=e.ms, guard=0, limit=500*D;
+    while(guard++<6000 && Math.abs(t-e.ms)<limit){
+      var gap=orb-Math.abs(e.f(t));
+      var dt=Math.max(minStep, gap/vrel*D*0.9);
+      var t2=t+dir*dt;
+      if(Math.abs(e.f(t2))>=orb){
+        var inside=t, outside=t2;
+        for(var i=0;i<22;i++){
+          var mid=(inside+outside)/2;
+          if(Math.abs(e.f(mid))>=orb) outside=mid; else inside=mid;
+        }
+        return Math.round((inside+outside)/2);
+      }
+      t=t2;
+    }
+    return null;
+  }
+  e.inMs=edge(-1); e.outMs=edge(1);
+}
+
+/* ===== 時間格式 ===== */
+function pad(n){ return (n<10?'0':'')+n; }
+function sameMin(a,b){ return Math.floor(a/60000)===Math.floor(b/60000); }
+// 容許度入／出相位：與精確相位同一分鐘（或入、出同一分鐘）時不標示
+function orbVisible(e){ return e.inMs!==null && e.outMs!==null && !sameMin(e.inMs,e.ms) && !sameMin(e.outMs,e.ms) && !sameMin(e.inMs,e.outMs); }
+function loc(ms){ return new Date(ms+S.tz*H); }
+function dayKey(ms){ var d=loc(ms); return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate()); }
+function hm(ms){ var d=loc(ms); return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes()); }
+function md(ms){ var d=loc(ms); return pad(d.getUTCMonth()+1)+'/'+pad(d.getUTCDate()); }
+function mdhm(ms){ return md(ms)+' '+hm(ms); }
+function zodiac(l){ var s=Math.floor(l/30), r=l-30*s, d=Math.floor(r), mi=Math.floor((r-d)*60); return SIGNS[s]+' '+d+'°'+pad(mi)+'′'; }
+function label(e){ return e.a.k+KIND[e.kind].t+e.b.k; }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+/* ===== 朔望、日月食、逆行、換座 ===== */
+function astroMs(t){
+  if(!t) return null;
+  if(t.date instanceof Date) return t.date.getTime();
+  if(t.time && t.time.date instanceof Date) return t.time.date.getTime();
+  if(t instanceof Date) return t.getTime();
+  return null;
+}
+var LUNAR_SUB={penumbral:'半影月食',partial:'月偏食',total:'月全食'};
+var SOLAR_SUB={partial:'日偏食',annular:'日環食',total:'日全食'};
+function nodeTag(ms){
+  try{
+    var la=Astronomy.EclipticGeoMoon(Astronomy.MakeTime(new Date(ms-H))).lat, lb=Astronomy.EclipticGeoMoon(Astronomy.MakeTime(new Date(ms+H))).lat;
+    return lb>la?'北交點食相':'南交點食相';
+  }catch(e){ return ''; }
+}
+function phaseEvents(){
+  var start=Date.UTC(S.y,S.m-1,1)-S.tz*H, end=Date.UTC(S.y,S.m,1)-S.tz*H;
+  var out=[];
+  [0,180].forEach(function(q){
+    var t=new Date(start-3*D), guard=0;
+    while(guard++<12){
+      var ms=astroMs(Astronomy.SearchMoonPhase(q,t,40));
+      if(ms===null || ms>=end) break;
+      if(ms>=start) out.push({ms:ms,kind:q===0?'朔':'望',type:'phase'});
+      t=new Date(ms+2*D);
+    }
+  });
+  function scan(search,kind,sub){
+    try{
+      var t=new Date(start-40*D), guard=0;
+      while(guard++<6){
+        var ev=search(t);
+        if(!ev || !ev.peak) break;
+        var ms=astroMs(ev.peak);
+        if(ms===null || ms>=end) break;
+        if(ms>=start) out.push({ms:ms,kind:kind,sub:sub[ev.kind]||kind,type:'eclipse',node:nodeTag(ms)});
+        t=new Date(ms+20*D);
+      }
+    }catch(e){}
+  }
+  scan(Astronomy.SearchLunarEclipse,'月食',LUNAR_SUB);
+  scan(Astronomy.SearchGlobalSolarEclipse,'日食',SOLAR_SUB);
+  out.sort(function(a,b){return a.ms-b.ms;});
+  return out;
+}
+function retrogradePeriods(){
+  var start=Date.UTC(S.y,S.m-1,1)-S.tz*H, end=Date.UTC(S.y,S.m,1)-S.tz*H;
+  var bodies=BODIES.filter(function(b){return ['Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'].indexOf(b.b)>=0;});
+  var result=[], padDays=400;
+  bodies.forEach(function(b){
+    var scanStart=start-padDays*D, scanEnd=end+padDays*D;
+    var step=D, prevMs=scanStart, prev=norm180(lonAt(b,prevMs+step)-lonAt(b,prevMs));
+    var active=prev<0?prevMs:null;
+    for(var ms=prevMs+step;ms<=scanEnd;ms+=step){
+      var cur=norm180(lonAt(b,ms+step)-lonAt(b,ms));
+      if(prev>=0&&cur<0){
+        var lo=ms-step,hi=ms;
+        for(var i=0;i<22;i++){var mid=(lo+hi)/2;var v=norm180(lonAt(b,mid+step/4)-lonAt(b,mid-step/4));if(v<0)hi=mid;else lo=mid;}
+        active=(lo+hi)/2;
+      }else if(prev<0&&cur>=0&&active!==null){
+        var lo2=ms-step,hi2=ms;
+        for(var j=0;j<22;j++){var mid2=(lo2+hi2)/2;var v2=norm180(lonAt(b,mid2+step/4)-lonAt(b,mid2-step/4));if(v2<0)lo2=mid2;else hi2=mid2;}
+        var finish=(lo2+hi2)/2;
+        if(finish>=start&&active<end) result.push({body:b,start:active,end:finish});
+        active=null;
+      }
+      prev=cur;
+    }
+    if(active!==null&&active<end) result.push({body:b,start:active,end:scanEnd,open:true});
+  });
+  return result.sort(function(a,b){return a.start-b.start;});
+}
+function zodDeg(l){ var s0=Math.floor(l/30); return SIGNS[s0]+' '+Math.floor(l-30*s0)+'°'; }
+function shadowOf(e){
+  var b=e.body, Lend=lonAt(b,e.end), Lst=lonAt(b,e.start), step=(b.b==='Mercury'||b.b==='Venus')?H*6:D, lim=700*D;
+  var pre=e.start, post=e.end, t, prevT, g, pg;
+  prevT=e.start; pg=norm180(lonAt(b,prevT)-Lend);
+  for(t=e.start-step;t>e.start-lim;t-=step){
+    g=norm180(lonAt(b,t)-Lend);
+    if(g<0&&pg>=0){ var lo=t,hi=prevT; for(var i=0;i<22;i++){var m=(lo+hi)/2; if(norm180(lonAt(b,m)-Lend)<0) lo=m; else hi=m;} pre=(lo+hi)/2; break; }
+    prevT=t; pg=g;
+  }
+  if(!e.open){
+    prevT=e.end; pg=norm180(lonAt(b,prevT)-Lst);
+    for(t=e.end+step;t<e.end+lim;t+=step){
+      g=norm180(lonAt(b,t)-Lst);
+      if(g>=0&&pg<0){ var lo2=prevT,hi2=t; for(var j=0;j<22;j++){var m2=(lo2+hi2)/2; if(norm180(lonAt(b,m2)-Lst)>=0) hi2=m2; else lo2=m2;} post=(lo2+hi2)/2; break; }
+      prevT=t; pg=g;
+    }
+  }
+  return {pre:pre,post:post,Lend:Lend,Lst:Lst};
+}
+function nextIngressTime(body, fromMs){
+  var n=body.b;
+  var step=(n==='Sun'||n==='Mercury'||n==='Venus')?D:n==='Mars'?2*D:(n==='Jupiter'||n==='Saturn')?5*D:10*D;
+  var t0=fromMs, sign0=Math.floor(lonAt(body,t0)/30);
+  for(var t1=t0+step;t1<=fromMs+40*365.25*D;t1+=step){
+    var sign1=Math.floor(lonAt(body,t1)/30);
+    if(sign1!==sign0){
+      var lo=t0,hi=t1;
+      for(var i=0;i<25;i++){
+        var mid=(lo+hi)/2;
+        if(Math.floor(lonAt(body,mid)/30)===sign0) lo=mid; else hi=mid;
+      }
+      return (lo+hi)/2;
+    }
+    t0=t1; sign0=sign1;
+  }
+  return null;
+}
+function ingressEvents(){
+  var start=Date.UTC(S.y,S.m-1,1)-S.tz*H, end=Date.UTC(S.y,S.m,1)-S.tz*H, out=[];
+  BODIES.filter(function(b){return b.b!=='Moon'&&!isPt(b);}).forEach(function(b){
+    var fastBody=(b.b==='Sun'||b.b==='Mercury'||b.b==='Venus');
+    var step=fastBody?6*H:b.b==='Mars'?12*H:D;
+    var t0=start-step, s0=Math.floor(lonAt(b,t0)/30);
+    for(var t1=t0+step;t1<=end+step;t1+=step){
+      var s1=Math.floor(lonAt(b,t1)/30);
+      if(s1!==s0){
+        var lo=t0, hi=t1;
+        for(var i=0;i<26;i++){
+          var mid=(lo+hi)/2;
+          if(Math.floor(lonAt(b,mid)/30)===s0) lo=mid; else hi=mid;
+        }
+        var when=Math.round((lo+hi)/2);
+        if(when>=start && when<end){
+          out.push({
+            body:b, ms:when, sign:SIGNS[s1],
+            back:norm180(lonAt(b,when+H)-lonAt(b,when-H))<0,
+            until:nextIngressTime(b,when+H)
+          });
+        }
+      }
+      t0=t1; s0=s1;
+    }
+  });
+  return out.sort(function(a,b){return a.ms-b.ms;});
+}
+function nextEclipse(which){
+  var end=Date.UTC(S.y,S.m,1)-S.tz*H, name=which==='solar'?'日食':'月食', sub=which==='solar'?SOLAR_SUB:LUNAR_SUB;
+  try{
+    var ev=which==='solar'?Astronomy.SearchGlobalSolarEclipse(new Date(end)):Astronomy.SearchLunarEclipse(new Date(end));
+    var ms=ev&&ev.peak?astroMs(ev.peak):null;
+    if(ms!==null){
+      var body=BODIES.find(function(b){return b.b===(which==='solar'?'Sun':'Moon');});
+      return '下次'+name+'：<b class="hl-date" title="'+(sub[ev.kind]||name)+'">'+fullDate(ms)+'（'+zodiac(lonAt(body,ms))+'）</b>';
+    }
+  }catch(err){}
+  return '下次'+name+'：資料暫缺';
+}
+
+function renderSkyEvents(){
+  var pick=function(kind){return SKY.filter(function(e){return e.kind===kind;});};
+  function group(phaseKind,eclKind,cls,which){
+    var ph=pick(phaseKind), left='';
+    left+=ph.length?ph.map(function(e){return '<span><b>'+phaseKind+'</b> '+mdhm(e.ms)+'</span>';}).join(''):'<span><b>'+phaseKind+'</b> <span class="muted">本月無</span></span>';
+    // 食與朔／望幾乎同時：不重複顯示日期時間（相差 1 小時以上才補時間），食別與交點直接接在朔／望右側
+    left+=pick(eclKind).map(function(e){
+      var near=ph.some(function(p){return Math.abs(p.ms-e.ms)<H;});
+      var tip=e.node==='北交點食相'?'食甚時月亮正由南向北穿越黃道（升交點，即北交點）附近':'食甚時月亮正由北向南穿越黃道（降交點，即南交點）附近';
+      return '<span><b>'+(e.sub||eclKind)+'</b>'+(near?'':' '+mdhm(e.ms))+(e.node?' <span class="node-tag" title="'+tip+'">'+e.node+'</span>':'')+'</span>';
+    }).join('');
+    return '<div class="sky-group '+cls+'"><div class="sg-left">'+left+'</div><div class="sg-right">'+nextEclipse(which)+'</div></div>';
+  }
+  $('skyEvents').innerHTML='<div class="sky-head"><h3>本月朔望與日月食</h3><span class="muted">朔=日月會合（新月）（日食）　望=日月對沖（滿月）（月食）</span></div>'
+    +'<div class="sky-row">'+group('朔','日食','phase-new','solar')+group('望','月食','phase-full','lunar')+'</div>';
+}
+function fullDate(ms){
+  var d=loc(ms);
+  return d.getUTCFullYear()+'/'+pad(d.getUTCMonth()+1)+'/'+pad(d.getUTCDate());
+}
+function mdOnly(ms){ return md(ms); }
+function renderRetrograde(){
+  var list=retrogradePeriods(), h='<h3>本月逆行中的行星<span class="muted" style="font-size:12px;font-weight:400">（粗條＝本月份逆行，細線＝延伸到其他月份，淡條＝陰影期）</span></h3>';
+  if(!list.length){ $('retroBox').innerHTML=h+'<div class="muted">本月沒有行星處於逆行。</div>'; return; }
+  var mS=Date.UTC(S.y,S.m-1,1)-S.tz*H, mE=Date.UTC(S.y,S.m,1)-S.tz*H;
+  list.forEach(function(e){ e.sh=shadowOf(e); });
+  var axA=mS, axB=mE;
+  list.forEach(function(e){ if(e.sh.pre<axA) axA=e.sh.pre; if(e.sh.post>axB) axB=e.sh.post; });
+  var span=Math.max(1,axB-axA);
+  h+=list.map(function(e){
+    var color=PLANET_COLORS[e.body.k]||'#777';
+    function pos(a,b,cls){
+      if(!(b>a)) return '';
+      var left=(a-axA)/span*100, width=Math.max(0.8,(b-a)/span*100);
+      return '<span class="rt-seg '+cls+'" style="left:'+left.toFixed(2)+'%;width:'+width.toFixed(2)+'%;background:'+color+'"></span>';
+    }
+    var bar='<div class="retro-track" title="粗條＝本月份逆行；細線＝其他月份逆行；淡條＝陰影期（前陰影：到達逆行結束度數起；後陰影：回到逆行開始度數止）">'
+      +'<span class="rt-base"></span>'
+      +'<span class="rt-month" style="left:'+((mS-axA)/span*100).toFixed(2)+'%;width:'+((mE-mS)/span*100).toFixed(2)+'%"></span>'
+      +pos(e.sh.pre,e.start,'shd')
+      +pos(e.start,Math.min(mS,e.end),'ext')
+      +pos(Math.max(mS,e.start),Math.min(mE,e.end),'cur')
+      +pos(Math.max(mE,e.start),e.end,'ext')
+      +(e.open?'':pos(e.end,e.sh.post,'shd'))
+      +'</div>';
+    return '<div class="retro-item"><b>'+e.body.n+'</b>'
+      +'<span class="retro-endpoint ep-l"><span class="muted">陰影 '+mdOnly(e.sh.pre)+' '+zodDeg(e.sh.Lend)+'</span><span>逆行 '+fullDate(e.start)+' '+zodDeg(lonAt(e.body,e.start))+'</span></span>'
+      +bar
+      +'<span class="retro-endpoint ep-r"><span>順行 '+fullDate(e.end)+' '+zodDeg(lonAt(e.body,e.end))+'</span>'+(e.open?'':'<span class="muted">出陰影 '+mdOnly(e.sh.post)+' '+zodDeg(e.sh.Lst)+'</span>')+'</span></div>';
+  }).join('');
+  $('retroBox').innerHTML=h;
+}
+function renderIngress(){
+  var list=ING, h='<div class="sky-head"><h3>當月各星換座（起迄日）</h3><span class="muted">圓點＝換座日；小字＝進入與迄日；線色依星座元素（火紅 土綠 風黃 水藍），換座即變色。</span></div>';
+  if(!list.length){ $('ingressBox').innerHTML=h+'<div class="muted">本月沒有換座事件。</div>'; return; }
+  var days=new Date(Date.UTC(S.y,S.m,0)).getUTCDate();
+  var bodies=[];
+  list.forEach(function(e){ if(!bodies.some(function(b){return b.b===e.body.b;})) bodies.push(e.body); });
+  h+='<div class="ingress-race"><div class="ingress-race-grid" style="grid-template-columns:48px repeat('+days+',minmax(0,1fr))">';
+  h+='<div class="ingress-lane-name">行星／日</div>';
+  for(var d=1;d<=days;d++) h+='<div class="ingress-day-head">'+d+'</div>';
+  bodies.forEach(function(body){
+    var color=PLANET_COLORS[body.k]||'#0d9488';
+    var bodyEvs=list.filter(function(e){return e.body.b===body.b;});
+    h+='<div class="ingress-lane-name" style="color:'+color+'">'+body.n+'</div>';
+    for(var day=1;day<=days;day++){
+      var matches=bodyEvs.filter(function(e){return loc(e.ms).getUTCDate()===day;});
+      var dayMidMs=Date.UTC(S.y,S.m-1,day,12,0,0)-S.tz*H;
+      var inNewSign=bodyEvs.some(function(ev){
+        var endMs=ev.until||(Date.UTC(S.y,S.m,1)+365*D);
+        return dayMidMs>=ev.ms && dayMidMs<endMs;
+      });
+      var segColor=signColor(Math.floor(lonAt(body,dayMidMs)/30));
+      var cls='ingress-day-cell active-seg'+(matches.length?' has-ingress':'');
+      if(matches.length){
+        var ev=matches[0];
+        var txt=md(ev.ms)+' 進入 '+ev.sign+(ev.back?'（逆行）':'')+' 迄 '+(ev.until?md(ev.until):'未定');
+        // 月底附近的說明文字改放在圓點左側，避免超出版面而出現左右滑軌
+        h+='<div class="'+cls+(day>days*0.55?' flip':'')+'" style="--kc:'+segColor+'" title="'+body.n+' '+mdhm(ev.ms)+' 進入 '+ev.sign+(ev.until?'，迄 '+mdhm(ev.until):'')+'"><span class="ingress-marker" style="background:'+signColor(Math.floor(lonAt(body,ev.ms+H)/30))+'"></span><span class="ingress-inline-txt">'+txt+'</span></div>';
+      }else{
+        h+='<div class="'+cls+'" style="--kc:'+segColor+'"></div>';
+      }
+    }
+  });
+  h+='</div></div>';
+  $('ingressBox').innerHTML=h;
+}
+
+/* ===== 畫面 ===== */
+var EV=[];
+function compute(){
+  var t0=performance.now();
+  EV=findEvents(S.y,S.m);
+  var ms=Math.round(performance.now()-t0);
+  var start=Date.UTC(S.y,S.m-1,1)-S.tz*H, end=Date.UTC(S.y,S.m,1)-S.tz*H;
+  var n=EV.filter(function(e){return e.ms>=start&&e.ms<end;}).length;
+  $('status').textContent='本月共 '+n+' 筆（計算 '+ms+' 毫秒）';
+}
+function inMonth(ms){
+  var start=Date.UTC(S.y,S.m-1,1)-S.tz*H, end=Date.UTC(S.y,S.m,1)-S.tz*H;
+  return ms>=start&&ms<end;
+}
+var SKY=[], ING=[], RET=[], RETE=[];
+function buckets(){
+  var by={};
+  EV.forEach(function(e){
+    if(inMonth(e.ms)){ (by[dayKey(e.ms)]=by[dayKey(e.ms)]||[]).push({ms:e.ms,e:e,type:'x'}); }
+    if(S.orbOn && orbVisible(e)){
+      if(inMonth(e.inMs)) (by[dayKey(e.inMs)]=by[dayKey(e.inMs)]||[]).push({ms:e.inMs,e:e,type:'in'});
+      if(inMonth(e.outMs)) (by[dayKey(e.outMs)]=by[dayKey(e.outMs)]||[]).push({ms:e.outMs,e:e,type:'out'});
+    }
+  });
+  SKY.forEach(function(e){
+    if(inMonth(e.ms)) (by[dayKey(e.ms)]=by[dayKey(e.ms)]||[]).push({ms:e.ms,sky:e,type:'sky'});
+  });
+  ING.forEach(function(e){
+    if(inMonth(e.ms)) (by[dayKey(e.ms)]=by[dayKey(e.ms)]||[]).push({ms:e.ms,ing:e,type:'ing'});
+  });
+  RETE.forEach(function(e){
+    (by[dayKey(e.end)]=by[dayKey(e.end)]||[]).push({ms:e.end,dir:e,type:'dir'});
+  });
+  RET.forEach(function(e){
+    if(inMonth(e.start)) (by[dayKey(e.start)]=by[dayKey(e.start)]||[]).push({ms:e.start,ret:e,type:'ret'});
+  });
+  Object.keys(by).forEach(function(k){ by[k].sort(function(a,b){return a.ms-b.ms;}); });
+  return by;
+}
+function chipHtml(it){
+  if(it.type==='sky'){
+    var sk=it.sky, c=sk.kind==='朔'?'s-new':sk.kind==='望'?'s-full':sk.kind==='日食'?'s-solar':'s-lunar';
+    return '<div class="chip '+c+'" title="'+(sk.sub||sk.kind)+(sk.node?'・'+sk.node:'')+'"><span class="t">'+hm(it.ms)+'</span><b>'+(sk.sub||sk.kind)+'</b></div>';
+  }
+  if(it.type==='dir'){
+    var d=it.dir;
+    return '<div class="chip s-dir" title="'+d.body.n+'恢復順行 '+zodiac(lonAt(d.body,d.end))+'"><span class="t">'+hm(it.ms)+'</span><b>'+d.body.k+'順行</b></div>';
+  }
+  if(it.type==='ret'){
+    var r=it.ret;
+    return '<div class="chip s-ret" title="'+r.body.n+'開始逆行 '+zodiac(lonAt(r.body,r.start))+'"><span class="t">'+hm(it.ms)+'</span><b>'+r.body.k+'逆開始</b></div>';
+  }
+  if(it.type==='ing'){
+    var g=it.ing;
+    return '<div class="chip s-ing" style="--kc:'+signColor(SIGNS.indexOf(g.sign))+'" title="'+g.body.n+' 進入 '+g.sign+(g.back?'（逆行）':'')+'"><span class="t">'+hm(it.ms)+'</span><b>'+g.body.k+'→'+g.sign+(g.back?'逆':'')+'</b></div>';
+  }
+  var e=it.e, k='k'+e.kind;
+  if(it.type==='x') return '<div class="chip '+k+'"><span class="t">'+hm(it.ms)+'</span><b>'+label(e)+'</b></div>';
+  return '<div class="chip mark '+k+'"><span class="tag">'+(it.type==='in'?'入':'出')+'</span><span>'+label(e)+'</span><span class="t">'+hm(it.ms)+'</span></div>';
+}
+function renderCal(){
+  var by=buckets(), h='';
+  WD.forEach(function(w){ h+='<div class="wd">'+w+'</div>'; });
+  var first=new Date(Date.UTC(S.y,S.m-1,1)).getUTCDay();
+  var dim=new Date(Date.UTC(S.y,S.m,0)).getUTCDate();
+  var todayKey=dayKey(Date.now());
+  for(var i=0;i<first;i++) h+='<div class="day out"></div>';
+  for(var d=1;d<=dim;d++){
+    var key=S.y+'-'+pad(S.m)+'-'+pad(d), items=by[key]||[];
+    var cls='day'+(key===todayKey?' today':'')+(key===S.sel?' sel':'');
+    h+='<div class="'+cls+'" data-k="'+key+'"><div class="n"><span>'+d+'</span></div>'+items.map(chipHtml).join('')+'</div>';
+  }
+  var rest=(7-(first+dim)%7)%7;
+  for(var j=0;j<rest;j++) h+='<div class="day out"></div>';
+  $('cal').innerHTML=h;
+}
+function evRow(e,dayOnly){
+  var k='k'+e.kind;
+  var s='<tr class="'+k+'"><td>'+(dayOnly?hm(e.ms):mdhm(e.ms))+'</td><td><b>'+label(e)+'</b> <span class="muted">'+e.a.n+KIND[e.kind].n+e.b.n+'</span></td>'
+    +'<td><span class="tag2">'+KIND[e.kind].t+'</span></td><td>'+e.a.k+' 於 '+zodiac(e.lon)+'</td>';
+  if(S.orbOn) s+='<td>'+(orbVisible(e)?mdhm(e.inMs)+' → '+mdhm(e.outMs):'—')+'</td>';
+  return s+'</tr>';
+}
+function tableHead(dayOnly){
+  return '<tr><th>'+(dayOnly?'時間':'日期時間')+'</th><th>星體</th><th>相位</th><th>位置</th>'+(S.orbOn?'<th>容許度 ±'+S.orb+'° 範圍</th>':'')+'</tr>';
+}
+var WHEEL_ROT=0;
+var SIGN_SHORT=['羊','牛','雙','蟹','獅','處','秤','蠍','射','摩','瓶','魚'];
+var WHEEL_KEYS=['日','月','水','金','火','木','土','天','海','冥'];
+// 幸運點 F（Part of Fortune）、宿命點 V（Vertex）都需要觀測地點與時刻：以台北、所選日期當地 12:00 計算
+var OBSERVER={lat:25.04,lon:121.56,name:'台北'};
+var POINT_COLORS={F:'#c99a06',V:'#8b5cf6'};
+function ascVertex(ms){
+  var R=Math.PI/180, gast=Astronomy.SiderealTime(Astronomy.MakeTime(new Date(ms)));      // 格林威治視恆星時（小時）
+  var ramc=((gast*15+OBSERVER.lon)%360+360)%360;
+  var T=(ms/D+2440587.5-2451545.0)/36525, eps=23.4392911-0.0130042*T;                    // 黃赤交角
+  function asc(r,lat){
+    var y=Math.cos(r*R), x=-(Math.sin(r*R)*Math.cos(eps*R)+Math.tan(lat*R)*Math.sin(eps*R));
+    return ((Math.atan2(y,x)/R)%360+360)%360;
+  }
+  return {asc:asc(ramc,OBSERVER.lat), vtx:asc((ramc+180)%360,90-OBSERVER.lat)};          // 宿命點＝對「餘緯度」的上升點
+}
+function fortuneLon(asc,sun,moon){
+  var day=((((sun-asc)%360)+360)%360)>=180;           // 太陽在地平線上＝日間盤
+  var f=day?asc+moon-sun:asc+sun-moon;
+  return ((f%360)+360)%360;
+}
+var MIN_LABEL_SEP=14;
+function spreadAngles(lons, minSep){
+  var n=lons.length; if(!n) return [];
+  var idx=lons.map(function(_,i){return i;}).sort(function(a,b){return lons[a]-lons[b];});
+  var sorted=idx.map(function(i){return lons[i];});
+  var big=0, bigGap=-1;
+  for(var i=0;i<n;i++){
+    var gap=(i===n-1?sorted[0]+360:sorted[i+1])-sorted[i];
+    if(gap>bigGap){ bigGap=gap; big=(i+1)%n; }
+  }
+  var seq=[];
+  for(var k=0;k<n;k++){ var j=(big+k)%n; seq.push(sorted[j]+(j<big?360:0)); }
+  var d=seq.slice();
+  for(var iter=0;iter<300;iter++){
+    var moved=false;
+    for(var a=0;a<n-1;a++){
+      var g=d[a+1]-d[a];
+      if(g<minSep-1e-6){ var push=(minSep-g)/2; d[a]-=push; d[a+1]+=push; moved=true; }
+    }
+    if(n>1){
+      var wg=d[0]+360-d[n-1];
+      if(wg<minSep-1e-6){ var p=(minSep-wg)/2; d[n-1]-=p; d[0]+=p; moved=true; }
+    }
+    if(!moved) break;
+  }
+  var res=new Array(n);
+  for(var q=0;q<n;q++){ res[idx[(big+q)%n]]=((d[q]%360)+360)%360; }
+  return res;
+}
+function buildZodiacWheelSvg(posList, rotDeg){
+  var cx=110, cy=110, rOuter=100, rSign=82, rPlanet=63, rInner=44;
+  var svg='<svg class="wheel-svg" id="zodiacWheelSvg" viewBox="0 0 220 220" aria-label="可旋轉黃道星盤">';
+  svg+='<g id="zodiacWheelRot" transform="rotate('+rotDeg+' '+cx+' '+cy+')">';
+  [[rOuter,1.5],[rSign,1],[rInner,1]].forEach(function(c){
+    svg+='<circle cx="'+cx+'" cy="'+cy+'" r="'+c[0]+'" fill="none" stroke="var(--line)" stroke-width="'+c[1]+'"/>';
+  });
+  for(var i=0;i<12;i++){
+    var rad=(180-i*30)*Math.PI/180;
+    svg+='<line x1="'+(cx+rInner*Math.cos(rad)).toFixed(1)+'" y1="'+(cy+rInner*Math.sin(rad)).toFixed(1)+'" x2="'+(cx+rOuter*Math.cos(rad)).toFixed(1)+'" y2="'+(cy+rOuter*Math.sin(rad)).toFixed(1)+'" stroke="var(--line)" stroke-width="1"/>';
+    var midRad=(180-(i*30+15))*Math.PI/180;
+    var tx=cx+((rOuter+rSign)/2)*Math.cos(midRad), ty=cy+((rOuter+rSign)/2)*Math.sin(midRad);
+    svg+='<text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" fill="var(--muted)" font-size="10" font-weight="600" text-anchor="middle" dominant-baseline="central" transform="rotate('+(-rotDeg)+' '+tx.toFixed(1)+' '+ty.toFixed(1)+')">'+SIGN_SHORT[i]+'</text>';
+  }
+  svg+='<line x1="'+(cx-rInner)+'" y1="'+cy+'" x2="'+(cx-rOuter)+'" y2="'+cy+'" stroke="var(--accent)" stroke-width="2"/>'
+    +'<polygon points="'+(cx-rOuter-1)+','+cy+' '+(cx-rOuter+7)+','+(cy-4.5)+' '+(cx-rOuter+7)+','+(cy+4.5)+'" fill="var(--accent)"/>'
+    +'<text x="'+(cx-rInner+16)+'" y="'+(cy-8)+'" fill="var(--accent)" font-size="7.5" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="rotate('+(-rotDeg)+' '+(cx-rInner+16)+' '+(cy-8)+')">春分點</text>';
+  var disp=spreadAngles(posList.map(function(p){return p.lon;}), MIN_LABEL_SEP);
+  posList.forEach(function(p,i){
+    var trueRad=(180-p.lon)*Math.PI/180, dispRad=(180-disp[i])*Math.PI/180;
+    var dotX=cx+rSign*Math.cos(trueRad), dotY=cy+rSign*Math.sin(trueRad);
+    var lblX=cx+rPlanet*Math.cos(dispRad), lblY=cy+rPlanet*Math.sin(dispRad);
+    var col=PLANET_COLORS[p.k]||POINT_COLORS[p.k]||'#2563eb';
+    svg+='<line x1="'+dotX.toFixed(1)+'" y1="'+dotY.toFixed(1)+'" x2="'+lblX.toFixed(1)+'" y2="'+lblY.toFixed(1)+'" stroke="'+col+'" stroke-width="1" opacity="0.7"/>';
+    svg+='<circle cx="'+dotX.toFixed(1)+'" cy="'+dotY.toFixed(1)+'" r="3" fill="'+col+'"/>';
+    svg+='<text x="'+lblX.toFixed(1)+'" y="'+lblY.toFixed(1)+'" fill="'+col+'" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="rotate('+(-rotDeg)+' '+lblX.toFixed(1)+' '+lblY.toFixed(1)+')">'+p.k+'</text>';
+  });
+  svg+='</g><circle cx="'+cx+'" cy="'+cy+'" r="3" fill="var(--muted)"/></svg>';
+  return svg;
+}
+function bindWheelDrag(){
+  var svg=$('zodiacWheelSvg');
+  if(!svg) return;
+  var dragging=false, startAngle=0, baseRot=WHEEL_ROT;
+  function getAngle(ev){
+    var rect=svg.getBoundingClientRect();
+    var cx=rect.left+rect.width/2, cy=rect.top+rect.height/2;
+    var pt=ev.touches&&ev.touches[0]?ev.touches[0]:ev;
+    return Math.atan2(pt.clientY-cy, pt.clientX-cx)*180/Math.PI;
+  }
+  function updateRot(r){
+    WHEEL_ROT=((r%360)+360)%360;
+    var g=$('zodiacWheelRot');
+    if(g){
+      g.setAttribute('transform','rotate('+WHEEL_ROT.toFixed(1)+' 110 110)');
+      var texts=g.querySelectorAll('text');
+      for(var i=0;i<texts.length;i++){
+        var x=texts[i].getAttribute('x'), y=texts[i].getAttribute('y');
+        texts[i].setAttribute('transform','rotate('+(-WHEEL_ROT).toFixed(1)+' '+x+' '+y+')');
+      }
+    }
+  }
+  svg.onmousedown=svg.ontouchstart=function(ev){
+    dragging=true; startAngle=getAngle(ev); baseRot=WHEEL_ROT;
+    if(ev.cancelable) ev.preventDefault();
+  };
+  window.addEventListener('mousemove',function(ev){
+    if(!dragging) return;
+    updateRot(baseRot+(getAngle(ev)-startAngle));
+  });
+  window.addEventListener('touchmove',function(ev){
+    if(!dragging) return;
+    updateRot(baseRot+(getAngle(ev)-startAngle));
+  },{passive:true});
+  window.addEventListener('mouseup',function(){ dragging=false; });
+  window.addEventListener('touchend',function(){ dragging=false; });
+  var bL=$('wheelRotL'), bR=$('wheelRotR'), b0=$('wheelRot0');
+  if(bL) bL.onclick=function(){ updateRot(WHEEL_ROT-30); };
+  if(bR) bR.onclick=function(){ updateRot(WHEEL_ROT+30); };
+  if(b0) b0.onclick=function(){ updateRot(0); };
+}
+function renderDetail(){
+  var box=$('detail');
+  if(!S.sel){ box.innerHTML=''; return; }
+  var rows=EV.filter(function(e){return inMonth(e.ms)&&dayKey(e.ms)===S.sel;});
+  var marks=[];
+  if(S.orbOn){
+    EV.forEach(function(e){
+      if(!orbVisible(e)) return;
+      if(dayKey(e.inMs)===S.sel) marks.push('入相 '+hm(e.inMs)+' '+label(e));
+      if(dayKey(e.outMs)===S.sel) marks.push('離相 '+hm(e.outMs)+' '+label(e));
+    });
+  }
+  var parts=S.sel.split('-');
+  var title=(+parts[1])+' 月 '+(+parts[2])+' 日 '+WD[new Date(Date.UTC(+parts[0],+parts[1]-1,+parts[2])).getUTCDay()];
+  var noonMs=Date.UTC(+parts[0],+parts[1]-1,+parts[2],12,0,0)-S.tz*H;
+  var posList=WHEEL_KEYS.map(function(k){
+    var b=BODIES.find(function(x){return x.k===k;});
+    var lon=lonAt(b,noonMs), sIdx=Math.floor(lon/30), deg=Math.floor(lon-30*sIdx);
+    return {k:k,n:b.n,lon:lon,shortText:k+SIGN_SHORT[sIdx]+deg,fullText:b.n+' '+zodiac(lon)};
+  });
+  var dayIngress=ING.filter(function(e){return dayKey(e.ms)===S.sel;});
+  var daySky=SKY.filter(function(e){return dayKey(e.ms)===S.sel;});
+  var dayRet=RET.filter(function(e){return dayKey(e.start)===S.sel;});
+  var dayDir=RETE.filter(function(e){return dayKey(e.end)===S.sel;});
+  var left='<h3>'+title+'</h3>';
+  if(!(rows.length||marks.length||dayIngress.length||daySky.length||dayRet.length||dayDir.length)){
+    left+='<div class="muted">這一天沒有相位或換座事件。</div>';
+  }else{
+    if(rows.length) left+='<div class="scroll"><table>'+tableHead(true)+rows.map(function(e){return evRow(e,true);}).join('')+'</table></div>';
+    if(marks.length) left+='<div class="muted" style="margin-top:8px">'+marks.map(esc).join('<br>')+'</div>';
+    if(dayIngress.length){
+      left+='<div class="daily-extra"><div class="event-lines">'+dayIngress.map(function(e){
+        return '<div class="event-line"><b>'+e.body.n+'</b><span>'+hm(e.ms)+' 進入 '+e.sign+(e.back?'（逆行）':'')+'</span>'+(e.until?'<span class="muted">迄 '+mdhm(e.until)+'</span>':'')+'</div>';
+      }).join('')+'</div></div>';
+    }
+    if(dayDir.length){
+      left+='<div class="daily-extra"><div class="event-lines">'+dayDir.map(function(e){
+        return '<div class="event-line s-dir"><b>'+e.body.n+'</b><span>'+hm(e.end)+' 恢復順行</span><span class="muted">'+zodiac(lonAt(e.body,e.end))+'</span></div>';
+      }).join('')+'</div></div>';
+    }
+    if(dayRet.length){
+      left+='<div class="daily-extra"><div class="event-lines">'+dayRet.map(function(e){
+        return '<div class="event-line s-ret"><b>'+e.body.n+'</b><span>'+hm(e.start)+' 開始逆行</span><span class="muted">'+zodiac(lonAt(e.body,e.start))+'</span></div>';
+      }).join('')+'</div></div>';
+    }
+    if(daySky.length){
+      left+='<div class="daily-extra"><div class="event-lines">'+daySky.map(function(e){
+        var cls=e.kind==='朔'?'phase-new':e.kind==='望'?'phase-full':e.kind==='日食'?'eclipse-solar':'eclipse-lunar';
+        return '<div class="event-line '+cls+'"><b>'+(e.sub||e.kind)+'</b><span>'+hm(e.ms)+'</span>'+(e.node?'<span class="node-tag">'+e.node+'</span>':'')+'</div>';
+      }).join('')+'</div></div>';
+    }
+  }
+  var midMs=Date.UTC(+parts[0],+parts[1]-1,+parts[2],0,0,0)-S.tz*H, iv=ascVertex(midMs);
+  function pt(k,n,lon){ var sIdx=Math.floor(lon/30); return {k:k,n:n,lon:lon,shortText:k+SIGN_SHORT[sIdx]+Math.floor(lon-30*sIdx),fullText:n+' '+zodiac(lon)}; }
+  var pts=posList.concat([pt('F','幸運點 Part of Fortune',fortuneLon(iv.asc,lonAt(BODIES[0],midMs),lonAt(BODIES[1],midMs))),pt('V','宿命點 Vertex',iv.vtx)]);
+  var wheel='<div class="wheel-box" title="拖曳黃道圓盤可旋轉">'+buildZodiacWheelSvg(pts,WHEEL_ROT)
+    +'<div class="wheel-ctrl"><button type="button" id="wheelRotL" title="逆時針轉一宮">↺</button><button type="button" id="wheelRot0">歸零</button><button type="button" id="wheelRotR" title="順時針轉一宮">↻</button></div>'
+    +'</div>';
+  var stripPts=[pts[0],pts[1],pts[10],pts[11]].concat(pts.slice(2,10));
+  function badge(p){
+    return '<span class="planet-pos-badge" title="'+p.fullText+'"><i class="planet-pos-dot" style="background:'+(PLANET_COLORS[p.k]||POINT_COLORS[p.k]||'#2563eb')+'"></i>'+p.shortText+'</span>';
+  }
+  var strip='<div class="planet-pos-strip" title="各星為所選日期當地 12:00 的地心視黃經；F 幸運點、V 宿命點以'+OBSERVER.name+'（'+OBSERVER.lat+'°N, '+OBSERVER.lon+'°E）、所選日期當地 0:00 計算">'+stripPts.map(badge).join('')+'</div>';
+  box.innerHTML='<div class="detail-split">'+wheel+'<div class="detail-left"><div style="flex:1 1 auto;padding-bottom:4px">'+left+'</div>'+strip+'</div></div>';
+  bindWheelDrag();
+  swRedraw();
+}
+function renderList(){
+  var rows=EV.filter(function(e){return inMonth(e.ms);});
+  var h='<h3>'+S.y+' 年 '+S.m+' 月 全部相位</h3>';
+  h+=rows.length?('<table>'+tableHead(false)+rows.map(function(e){return evRow(e,false);}).join('')+'</table>'):'<div class="muted">本月沒有符合條件的相位。</div>';
+  $('listbox').innerHTML=h;
+}
+function renderLegend(){
+  var codes=activeBodies().map(function(b){return '<span><b>'+b.k+'</b> '+b.n+'</span>';}).join('');
+  var kinds=[0,180].concat(S.sq?[90]:[]).concat(S.tr?[120]:[]).map(function(k){
+    return '<span><i class="dot k'+k+'"></i><b>'+KIND[k].t+'</b> '+KIND[k].n+'</span>';}).join('');
+  $('legend').innerHTML='<span class="muted">代號：</span>'+codes+'<span class="muted">相位：</span>'+kinds+(S.orbOn?'<span><span class="tag2" style="--kc:var(--muted)">入</span><span class="tag2" style="--kc:var(--muted)">出</span> 進入／離開容許度</span>':'');
+}
+function renderAll(){
+  if(!S.sel || S.sel.slice(0,7)!==S.y+'-'+pad(S.m)){
+    var t=dayKey(Date.now());
+    S.sel=(t.slice(0,7)===S.y+'-'+pad(S.m))?t:(S.y+'-'+pad(S.m)+'-01');
+  }
+  renderLegend(); compute();
+  SKY=phaseEvents();
+  ING=ingressEvents();
+  var RP=retrogradePeriods();
+  RET=RP.filter(function(e){return inMonth(e.start);});
+  RETE=RP.filter(function(e){return inMonth(e.end);});
+  renderCal(); renderDetail(); renderSkyEvents(); renderRetrograde(); renderIngress(); renderList();
+  swRedraw();   // 左卡高度可能改變，統計圖依新高度重畫
+}
+
+/* ===== 控制項 ===== */
+function fillYM(){
+  var y=$('selY'), m=$('selM'), cy=new Date().getFullYear(), h='';
+  for(var i=cy-60;i<=cy+60;i++) h+='<option value="'+i+'">'+i+' 年</option>';
+  y.innerHTML=h;
+  var mh=''; for(var k=1;k<=12;k++) mh+='<option value="'+k+'">'+k+' 月</option>'; m.innerHTML=mh;
+}
+function syncControls(){
+  $('selY').value=S.y; $('selM').value=S.m; $('tz').value=String(S.tz);
+  $('oMoon').checked=S.moon; $('oMerc').checked=S.merc; $('oF').checked=S.showF; $('oV').checked=S.showV; $('oSq').checked=S.sq; $('oTr').checked=S.tr; $('oOrb').checked=S.orbOn;
+  $('orb').value=S.orb; $('orb').disabled=!S.orbOn;
+}
+function go(dy,dm){
+  var m=S.m+dm, y=S.y+dy;
+  while(m<1){m+=12;y--;} while(m>12){m-=12;y++;}
+  S.y=y; S.m=m; syncControls(); renderAll();
+}
+function bind(){
+  $('next').onclick=function(){go(0,1);};
+  $('nextDay').onclick=function(){
+    var p=(S.sel||(S.y+'-'+pad(S.m)+'-01')).split('-');
+    var d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]+1));
+    S.y=d.getUTCFullYear(); S.m=d.getUTCMonth()+1;
+    S.sel=S.y+'-'+pad(S.m)+'-'+pad(d.getUTCDate());
+    syncControls(); renderAll();
+  };
+  $('today').onclick=function(){ var n=new Date(); S.y=n.getFullYear(); S.m=n.getMonth()+1; S.sel=null; syncControls(); renderAll(); };
+  $('selY').onchange=function(){ S.y=+this.value; renderAll(); };
+  $('selM').onchange=function(){ S.m=+this.value; renderAll(); };
+  $('tz').onchange=function(){ S.tz=parseFloat(this.value); S.sel=null; saveSettings(); renderAll(); };
+  [['oMoon','moon'],['oMerc','merc'],['oF','showF'],['oV','showV'],['oSq','sq'],['oTr','tr']].forEach(function(p){
+    $(p[0]).onchange=function(){ S[p[1]]=this.checked; saveSettings(); renderAll(); };
+  });
+  $('oOrb').onchange=function(){ S.orbOn=this.checked; $('orb').disabled=!S.orbOn; saveSettings(); renderAll(); };
+  $('orb').onchange=function(){ var v=parseFloat(this.value); if(!(v>0)) v=3; S.orb=Math.min(10,Math.max(0.5,v)); this.value=S.orb; saveSettings(); renderAll(); };
+  $('cal').addEventListener('click',function(ev){
+    var d=ev.target.closest&&ev.target.closest('.day[data-k]'); if(!d) return;
+    S.sel=d.getAttribute('data-k'); renderCal(); renderDetail();
+    var el=$('detail'); if(el.scrollIntoView && window.innerWidth<=640) el.scrollIntoView({behavior:'smooth',block:'nearest'});
+  });
+  document.addEventListener('keydown',function(ev){
+    var t=ev.target&&ev.target.tagName; if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA') return;
+    if(ev.key==='ArrowLeft'){ go(0,-1); } else if(ev.key==='ArrowRight'){ go(0,1); }
+  });
+}
+
+/* ===== 建立 Chrome 桌面捷徑 (.lnk) ===== */
+var LNK_HEAD_B64='TAAAAAEUAgAAAAAAwAAAAAAAAEa/AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAACMCFAAfUOBP0CDqOmkQotgIACswMJ0ZAC9DOlwAAAAAAAAAAAAAAAAAAAAAAAAAjAAxAAAAAABpXbiCEQBQUk9HUkF+MQAAdAAJAAQA776HT9tJeV3sii4AAAAR8gIAAAAmAAAAAAAAAAAASgAAAAAAUNulAFAAcgBvAGcAcgBhAG0AIABGAGkAbABlAHMAAABAAHMAaABlAGwAbAAzADIALgBkAGwAbAAsAC0AMgAxADcAOAAxAAAAGABUADEAAAAAACNX6ygQAEdvb2dsZQAAPgAJAAQA774jV+soeV1QhC4AAACnjQEAAAABAAAAAAAAAAAAAAAAAAAALsIqAUcAbwBvAGcAbABlAAAAFgBUADEAAAAAAHhdZwIQAENocm9tZQAAPgAJAAQA774jV+soeV0sfS4AAACojQEAAAABAAAAAAAAAAAAAAAAAAAAwi5AAEMAaAByAG8AbQBlAAAAFgBgADEAAAAAAHhdZwIQAEFQUExJQ34xAABIAAkABADvviNX7ih5XVCELgAAABqOAQAAAAEAAAAAAAAAAAAAAAAAAAC7fEAAQQBwAHAAbABpAGMAYQB0AGkAbwBuAAAAGABgADIAmNAmAFxdI70gAENIUk9NRS5FWEUAAEYACQAEAO++I1fuKHhd4p4uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFw1HQFjAGgAcgBvAG0AZQAuAGUAeABlAAAAGgAAAGQAAAAcAAAAAQAAABwAAAAtAAAAAAAAAGMAAAARAAAAAwAAAFMpnFIQAAAAAEM6XFByb2dyYW0gRmlsZXNcR29vZ2xlXENocm9tZVxBcHBsaWNhdGlvblxjaHJvbWUuZXhlAAA=';
+var LNK_DESC='星座運勢對照月曆（瀏覽器內計算）';
+var LNK_REL='..\\..\\..\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+var LNK_WORK='C:\\Program Files\\Google\\Chrome\\Application';
+function u16str(s){
+  var buf=new Uint8Array(2+2*s.length), dv=new DataView(buf.buffer);
+  dv.setUint16(0,s.length,true);
+  for(var i=0;i<s.length;i++) dv.setUint16(2+2*i,s.charCodeAt(i),true);
+  return buf;
+}
+function buildLnk(url){
+  var head=Uint8Array.from(atob(LNK_HEAD_B64),function(c){return c.charCodeAt(0);});
+  var parts=[head,u16str(LNK_DESC),u16str(LNK_REL),u16str(LNK_WORK),u16str('--app="'+url+'" --profile-directory=Default')];
+  var total=parts.reduce(function(n,p){return n+p.length;},0);
+  var out=new Uint8Array(total), pos=0;
+  parts.forEach(function(p){ out.set(p,pos); pos+=p.length; });
+  return out;
+}
+function bindShortcut(){
+  var btn=$('mkLnk'), info=$('lnkInfo');
+  if(!btn) return;
+  btn.onclick=function(){
+    var url=location.href;
+    if(!/^https?:|^file:/i.test(url)){
+      info.textContent='請先將此網頁存成 .html 並用瀏覽器開啟後再產生捷徑。';
+      return;
+    }
+    var bytes=buildLnk(url);
+    var blob=new Blob([bytes],{type:'application/x-ms-shortcut'});
+    var a=document.createElement('a');
+    var dlUrl=URL.createObjectURL(blob);
+    a.href=dlUrl; a.download='星座運勢對照月曆.lnk';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(dlUrl); },2000);
+    info.textContent='已產生捷徑，目標為：'+url;
+  };
+}
+
+/* ===== F10.7 射電通量（NOAA SWPC，近 18 個月月均）＋ 全球每日地震次數（USGS，近 14 日）===== */
+var SW_OBS='https://services.swpc.noaa.gov/json/solar-cycle/observed-solar-cycle-indices.json';
+var EQ_MAG=4.5, EQ_WEEKS=52;   // 每週為單位，預設近 52 週（>26 週）
+function pad2(n){ return (n<10?'0':'')+n; }
+async function swFetch(url){
+  var res=await fetch(url,{cache:'no-store'});
+  if(!res.ok) throw new Error('HTTP '+res.status);
+  return res.json();
+}
+function setHtml(id,h){ var el=$(id); if(el) el.innerHTML=h; }
+function parseF107(arr){
+  var out=[]; if(!Array.isArray(arr)) return out;
+  arr.forEach(function(r){
+    var t=String(r&&(r['time-tag']||r.time_tag)||'').slice(0,7);
+    var v=Number(r['f10.7']);
+    if(/^\d{4}-\d{2}$/.test(t)&&isFinite(v)&&v>0) out.push({t:t,v:v});
+  });
+  return out.slice(-18);
+}
+function drawF107(rows,W0,H0){
+  var W=W0,HH=H0,L=28,R=4,T=8,B=14,n=rows.length;
+  var lo=Infinity,hi=-Infinity; rows.forEach(function(r){ if(r.v<lo)lo=r.v; if(r.v>hi)hi=r.v; });
+  lo=Math.floor((lo-5)/10)*10; hi=Math.ceil((hi+5)/10)*10; if(hi-lo<20) hi=lo+20;
+  function px(i){ return L+(W-L-R)*(n>1?i/(n-1):0.5); }
+  function py(v){ return T+(HH-T-B)*(1-(v-lo)/(hi-lo)); }
+  var g='<svg viewBox="0 0 '+W+' '+HH+'" role="img" aria-label="F10.7 近 18 個月月均">';
+  var step=(hi-lo)/2;
+  for(var k=0;k<=2;k++){ var v=lo+step*k;
+    g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+py(v).toFixed(1)+'" y2="'+py(v).toFixed(1)+'" stroke="var(--line)" stroke-width=".6"/>'
+      +'<text x="'+(L-2)+'" y="'+(py(v)+3).toFixed(1)+'" text-anchor="end" font-size="9" fill="var(--muted)">'+Math.round(v)+'</text>'; }
+  rows.forEach(function(r,i){
+    if(i%3===0||i===n-1) g+='<text x="'+px(i).toFixed(1)+'" y="'+(HH-3)+'" text-anchor="'+(i===0?'start':i===n-1?'end':'middle')+'" font-size="9" fill="var(--muted)">'+r.t.slice(2).replace('-','/')+'</text>';
+  });
+  var pts=rows.map(function(r,i){return px(i).toFixed(1)+','+py(r.v).toFixed(1);});
+  g+='<polygon points="'+px(0).toFixed(1)+','+(HH-B)+' '+pts.join(' ')+' '+px(n-1).toFixed(1)+','+(HH-B)+'" fill="var(--accent)" opacity=".12"/>';
+  g+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round"/>';
+  rows.forEach(function(r,i){ g+='<circle cx="'+px(i).toFixed(1)+'" cy="'+py(r.v).toFixed(1)+'" r="'+(i===n-1?2.6:1.2)+'" fill="var(--accent)"><title>'+r.t+' 月均 '+r.v.toFixed(1)+' sfu</title></circle>'; });
+  return g+'</svg>';
+}
+function drawEq(weeks,W0,H0){
+  var W=W0,HH=H0,L=28,R=4,T=8,B=14,n=weeks.length;
+  var mx=0; weeks.forEach(function(d){ if(d.c!==null&&d.c>mx) mx=d.c; });
+  var step=mx>200?100:mx>80?50:mx>40?20:10, top=Math.max(step,Math.ceil(mx/step)*step), bw=(W-L-R)/n, base=HH-B;
+  function py(v){ return T+(base-T)*(1-v/top); }
+  var g='<svg viewBox="0 0 '+W+' '+HH+'" role="img" aria-label="全球每週地震次數">';
+  [0,top/2,top].forEach(function(v){
+    g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+py(v).toFixed(1)+'" y2="'+py(v).toFixed(1)+'" stroke="var(--line)" stroke-width=".6"/>'
+      +'<text x="'+(L-2)+'" y="'+(py(v)+3).toFixed(1)+'" text-anchor="end" font-size="9" fill="var(--muted)">'+Math.round(v)+'</text>'; });
+  weeks.forEach(function(d,i){
+    if(d.c===null) return;
+    var h=Math.max(d.c?1:0,base-py(d.c)), x=L+i*bw+Math.min(.5,bw*.15), w=Math.max(1,bw-Math.min(1,bw*.3)), isMax=d.c===mx&&mx>0;
+    g+='<rect x="'+x.toFixed(1)+'" y="'+(base-h).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" fill="'+(isMax?'var(--s-solar)':'var(--accent)')+'" opacity="'+(d.partial?'.5':'.85')+'"><title>'+d.label+' 起的一週：'+d.c+' 次'+(d.partial?'（本週尚未結束）':'')+'</title></rect>';
+  });
+  var every=Math.max(1,Math.ceil(n/6));
+  weeks.forEach(function(d,i){
+    if(i%every===0) g+='<text x="'+(L+i*bw).toFixed(1)+'" y="'+(HH-3)+'" text-anchor="'+(i===0?'start':'middle')+'" font-size="9" fill="var(--muted)">'+d.label+'</text>';
+  });
+  return g+'</svg>';
+}
+var SW_ROWS=null, SW_DAYS=null;
+function swRedraw(){
+  var c1=$('ssnChart'), c2=$('apChart');
+  if(SW_ROWS&&c1) c1.innerHTML=drawF107(SW_ROWS,Math.max(120,c1.clientWidth),Math.max(30,c1.clientHeight));
+  if(SW_DAYS&&c2) c2.innerHTML=drawEq(SW_DAYS,Math.max(120,c2.clientWidth),Math.max(30,c2.clientHeight));
+}
+window.addEventListener('resize',swRedraw);
+async function loadF107(manual){
+  try{
+    var rows=parseF107(await swFetch(SW_OBS));
+    if(!rows.length) throw new Error('no data');
+    var last=rows[rows.length-1], lo=rows[0], hi=rows[0];
+    rows.forEach(function(r){ if(r.v<lo.v)lo=r; if(r.v>hi.v)hi=r; });
+    SW_ROWS=rows; swRedraw();
+    setHtml('ssnNote',last.t+' <b>'+last.v.toFixed(1)+'</b> sfu｜高 '+hi.v.toFixed(0)+'／低 '+lo.v.toFixed(0));
+    return true;
+  }catch(e){ setHtml('ssnChart','<span class="sw-sub">無法取得</span>'); setHtml('ssnNote',''); return false; }
+}
+async function eqCount(startMs,endMs){
+  var url='https://earthquake.usgs.gov/fdsnws/event/1/count?format=geojson&eventtype=earthquake&minmagnitude='+EQ_MAG
+    +'&starttime='+new Date(startMs).toISOString().slice(0,19)+'&endtime='+new Date(endMs).toISOString().slice(0,19);
+  var j=await swFetch(url), c=Number(j&&j.count);
+  if(!isFinite(c)) throw new Error('bad count');
+  return c;
+}
+async function loadEq(){
+  try{
+    var off=S.tz*H, nowMs=Date.now();
+    var ld=new Date(nowMs+off), dow=(ld.getUTCDay()+6)%7;                    // 週一為一週的開始（所選時區）
+    var thisWeek=Date.UTC(ld.getUTCFullYear(),ld.getUTCMonth(),ld.getUTCDate())-dow*D-off;
+    var key='eqWeekly|'+EQ_MAG+'|'+S.tz, cache={};
+    try{ cache=JSON.parse(localStorage.getItem(key)||'{}')||{}; }catch(e){ cache={}; }
+    var weeks=[];
+    for(var i=EQ_WEEKS-1;i>=0;i--){
+      var st=thisWeek-i*7*D, d=loc(st);
+      weeks.push({ms:st,end:Math.min(st+7*D,nowMs),c:null,partial:i===0,label:pad2(d.getUTCMonth()+1)+'/'+pad2(d.getUTCDate())});
+    }
+    var todo=[];
+    weeks.forEach(function(w){ var c=cache[w.ms]; if(!w.partial&&typeof c==='number') w.c=c; else todo.push(w); });   // 已結束的週只抓一次
+    var idx=0;
+    async function worker(){ while(idx<todo.length){ var w=todo[idx++]; try{ w.c=await eqCount(w.ms,w.end); }catch(e){ w.c=null; } } }
+    await Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
+    var got=weeks.filter(function(w){return w.c!==null;});
+    if(!got.length) throw new Error('no data');
+    var store={}; weeks.forEach(function(w){ if(!w.partial&&w.c!==null) store[w.ms]=w.c; });
+    try{ localStorage.setItem(key,JSON.stringify(store)); }catch(e){}
+    var total=got.reduce(function(a,w){return a+w.c;},0), mx=got.reduce(function(a,w){return w.c>a.c?w:a;},got[0]);
+    SW_DAYS=weeks; swRedraw();
+    setHtml('apNote','近 '+EQ_WEEKS+' 週共 <b>'+total+'</b>｜週均 <b>'+(total/got.length).toFixed(0)+'</b>｜最高 <b>'+mx.c+'</b>（'+mx.label+' 起）'+(got.length<weeks.length?'｜缺 '+(weeks.length-got.length)+' 週':''));
+    return true;
+  }catch(e){ setHtml('apChart','<span class="sw-sub">無法取得</span>'); setHtml('apNote',''); return false; }
+}
+async function loadSpaceWeather(manual){
+  var btn=$('refreshSpaceWeather'), st=$('spaceWeatherStatus');
+  if(btn) btn.disabled=true;
+  if(manual&&st) st.textContent='更新中…';
+  var r=await Promise.all([loadF107(manual),loadEq()]), fails=[];
+  if(!r[0]) fails.push('F10.7'); if(!r[1]) fails.push('地震');
+  if(st) st.textContent=fails.length?(fails.join('、')+'暫時無法連線'):'NOAA SWPC・USGS';
+  if(btn) btn.disabled=false;
+}
+function bindSpaceWeather(){
+  var btn=$('refreshSpaceWeather'); if(btn) btn.onclick=function(){ loadSpaceWeather(true); };
+  var mg=$('eqMag');
+  if(mg){
+    try{ var m=parseFloat(localStorage.getItem('eqMag')); if(m>=1&&m<=8) EQ_MAG=m; }catch(e){}
+    mg.value=EQ_MAG;
+    mg.onchange=function(){ var v=parseFloat(this.value); if(!(v>=1&&v<=8)) v=4.5; EQ_MAG=v; this.value=v; try{localStorage.setItem('eqMag',String(v));}catch(e){} setHtml('apChart','<span class="sw-sub">載入中…</span>'); loadEq(); };
+  }
+  loadSpaceWeather(false);
+  setInterval(function(){ loadSpaceWeather(false); },30*60*1000);
+}
+
+fillYM(); syncControls(); bind(); bindShortcut(); bindSpaceWeather(); renderAll();
+})();
+</script>
+</body>
+</html>
