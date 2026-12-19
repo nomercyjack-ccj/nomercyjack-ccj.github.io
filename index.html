@@ -119,6 +119,12 @@ tr.mark td{color:var(--muted);font-size:12px}
 #wheelBox{display:flex;flex-direction:column;align-items:center;padding:8px 0 8px}
 .wheel-svg{width:min(80vw,300px);height:min(80vw,300px);touch-action:none;display:block}
 .wheel-ctrl{display:flex;gap:8px;align-items:center;margin-top:6px}
+.wheel-head{width:min(100%,340px);display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 auto 4px}
+.wheel-head h3{margin:0!important}
+.detail-title-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;width:100%}
+.detail-title-row h3{font-size:17px!important;font-weight:700!important;line-height:1.35!important;margin:0!important}
+.asc-mark{display:inline-flex;align-items:center;justify-content:center;min-height:23px;padding:3px 7px;border:1px solid #db2777;border-radius:6px;color:#db2777;font-size:12px;font-weight:800;line-height:1.25;vertical-align:middle;flex:0 0 auto;white-space:nowrap}
+
 .wheel-ctrl button{min-height:38px;min-width:54px;font-size:15px}
 #posStrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:8px}
 .planet-pos-badge{display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:3px 2px;border-radius:6px;background:var(--chip);border:1px solid var(--line);font-weight:600;white-space:nowrap;font-size:13px}
@@ -148,13 +154,13 @@ tr.mark td{color:var(--muted);font-size:12px}
     <button id="next" title="下個月" aria-label="下個月">▶&#xFE0E;</button>
     <button id="today">今天</button>
     <button id="nextDay" title="下一日" aria-label="下一日">→</button>
-    <label class="tzwrap">時區
+    <label class="tzwrap">時區／F、V、A 參考地點
       <select id="tz" aria-label="時區">
-        <option value="-8">UTC−8</option><option value="-5">UTC−5</option><option value="0">UTC</option>
-        <option value="1">UTC+1</option><option value="2">UTC+2</option><option value="3">UTC+3</option>
-        <option value="5.5">UTC+5:30</option><option value="7">UTC+7</option>
-        <option value="8" selected>UTC+8</option><option value="9">UTC+9</option>
-        <option value="10">UTC+10</option><option value="12">UTC+12</option>
+        <option value="-8">UTC−8｜洛杉磯</option><option value="-5">UTC−5｜紐約</option><option value="0">UTC｜倫敦</option>
+        <option value="1">UTC+1｜巴黎</option><option value="2">UTC+2｜開羅</option><option value="3">UTC+3｜莫斯科</option>
+        <option value="5.5">UTC+5:30｜新德里</option><option value="7">UTC+7｜曼谷</option>
+        <option value="8" selected>UTC+8｜台北</option><option value="9">UTC+9｜東京</option>
+        <option value="10">UTC+10｜雪梨</option><option value="12">UTC+12｜奧克蘭</option>
       </select>
     </label>
   </div>
@@ -707,7 +713,7 @@ var OBSERVER=TZ_PLACES['8'];
 function setObserver(){ OBSERVER=TZ_PLACES[String(S.tz)]||TZ_PLACES['8']; lonCache.clear(); }
 setObserver();
 function placeText(){ return OBSERVER.name+'（'+Math.abs(OBSERVER.lat).toFixed(2)+'°'+(OBSERVER.lat>=0?'N':'S')+', '+Math.abs(OBSERVER.lon).toFixed(2)+'°'+(OBSERVER.lon>=0?'E':'W')+'）'; }
-var POINT_COLORS={F:'#c99a06',V:'#8b5cf6'};
+var POINT_COLORS={F:'#c99a06',V:'#8b5cf6',A:'#db2777'};
 function ascVertex(ms){
   var R=Math.PI/180, gast=Astronomy.SiderealTime(Astronomy.MakeTime(new Date(ms)));      // 格林威治視恆星時（小時）
   var ramc=((gast*15+OBSERVER.lon)%360+360)%360;
@@ -777,7 +783,7 @@ function buildZodiacWheelSvg(posList, rotDeg){
     var trueRad=(180-p.lon)*Math.PI/180, dispRad=(180-disp[i])*Math.PI/180;
     var dotX=cx+rSign*Math.cos(trueRad), dotY=cy+rSign*Math.sin(trueRad);
     var lblX=cx+rPlanet*Math.cos(dispRad), lblY=cy+rPlanet*Math.sin(dispRad);
-    var col=PLANET_COLORS[p.k]||POINT_COLORS[p.k]||'#2563eb';
+    var col=POINT_COLORS[p.k]||PLANET_COLORS[p.k]||'#2563eb';
     svg+='<line x1="'+dotX.toFixed(1)+'" y1="'+dotY.toFixed(1)+'" x2="'+lblX.toFixed(1)+'" y2="'+lblY.toFixed(1)+'" stroke="'+col+'" stroke-width="1" opacity="0.7"/>';
     svg+='<circle cx="'+dotX.toFixed(1)+'" cy="'+dotY.toFixed(1)+'" r="3" fill="'+col+'"/>';
     svg+='<text x="'+lblX.toFixed(1)+'" y="'+lblY.toFixed(1)+'" fill="'+col+'" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="rotate('+(-rotDeg)+' '+lblX.toFixed(1)+' '+lblY.toFixed(1)+')">'+p.k+'</text>';
@@ -823,7 +829,7 @@ function bindWheelDrag(){
   window.addEventListener('mouseup',mu);
   window.addEventListener('touchend',mu);
   var bL=$('wheelRotL'), bR=$('wheelRotR'), b0=$('wheelRot0');
-  if(bL) bL.onclick=function(){ stepWheel(-30*60000); };
+  if(bL) bL.onclick=function(){ stepWheel(15*60000); };
   if(bR) bR.onclick=function(){ stepWheel(2*H); };
   if(b0) b0.onclick=function(){ WHEEL_ROT=0; WHEEL_MS=null; renderDetail(); };
 }
@@ -841,7 +847,7 @@ function renderDetail(){
   }
   items.sort(function(a,b){return a.ms-b.ms;});
   var parts=S.sel.split('-');
-  var title=(+parts[1])+' 月 '+(+parts[2])+' 日 '+WD[new Date(Date.UTC(+parts[0],+parts[1]-1,+parts[2])).getUTCDay()]+' <span class="muted" style="font-size:13px;font-weight:400">'+hm(wheelTime())+'</span>';
+  var title=(+parts[1])+' 月 '+(+parts[2])+' 日 '+WD[new Date(Date.UTC(+parts[0],+parts[1]-1,+parts[2])).getUTCDay()]+' '+hm(wheelTime());
   var wMs=wheelTime();
   var posList=WHEEL_KEYS.map(function(k){
     var b=BODIES.find(function(x){return x.k===k;});
@@ -881,15 +887,15 @@ function renderDetail(){
   }
   var iv=ascVertex(wMs);      // 星盤與星位列取實際值（F、V 以所選時區的代表城市計算）
   function pt(k,n,lon){ var sIdx=Math.floor(lon/30); return {k:k,n:n,lon:lon,shortText:k+SIGN_SHORT[sIdx]+Math.floor(lon-30*sIdx),fullText:n+' '+zodiac(lon)}; }
-  var pts=posList.concat([pt('F','幸運點 Part of Fortune',fortuneLon(iv.asc,lonAt(BODIES[0],wMs),lonAt(BODIES[1],wMs))),pt('V','宿命點 Vertex',iv.vtx)]);
+  var pts=posList.concat([pt('F','幸運點 Part of Fortune',fortuneLon(iv.asc,lonAt(BODIES[0],wMs),lonAt(BODIES[1],wMs))),pt('V','宿命點 Vertex',iv.vtx),pt('A','上升點 Ascendant',iv.asc)]);
   function badge(p){
-    return '<span class="planet-pos-badge" title="'+p.fullText+'"><i class="planet-pos-dot" style="background:'+(PLANET_COLORS[p.k]||POINT_COLORS[p.k]||'#2563eb')+'"></i>'+p.shortText+'</span>';
+    return '<span class="planet-pos-badge" title="'+p.fullText+'"><i class="planet-pos-dot" style="background:'+(POINT_COLORS[p.k]||PLANET_COLORS[p.k]||'#2563eb')+'"></i>'+p.shortText+'</span>';
   }
-  var stripPts=[pts[0],pts[1],pts[10],pts[11]].concat(pts.slice(2,10));      // 日 月 F V ／ 水 金 火 木 ／ 土 天 海 冥
-  $('wheelBox').innerHTML=buildZodiacWheelSvg(pts,WHEEL_ROT)
-    +'<div class="wheel-ctrl"><button type="button" id="wheelRotL" aria-label="時間減 30 分鐘">↺</button><button type="button" id="wheelRot0">歸零</button><button type="button" id="wheelRotR" aria-label="時間加 2 小時">↻</button></div>';
+  var stripPts=[pts[0],pts[1],pts[10],pts[11],pts[12]].concat(pts.slice(2,10));      // 日 月 F V ／ 水 金 火 木 ／ 土 天 海 冥
+  $('wheelBox').innerHTML='<div class="wheel-head"><h3>星盤</h3></div>'+buildZodiacWheelSvg(pts,WHEEL_ROT)
+    +'<div class="wheel-ctrl"><button type="button" id="wheelRotL" aria-label="時間往後 15 分鐘">−15分鐘</button><button type="button" id="wheelRot0">歸零</button><button type="button" id="wheelRotR" aria-label="時間往後 2 小時">↻</button></div>';
   $('posStrip').innerHTML=stripPts.map(badge).join('');
-  box.innerHTML=left;
+  box.innerHTML='<div class="detail-title-row"><h3>'+title+'</h3><span class="asc-mark" title="上升點 A；計算地點：'+OBSERVER.name+'（'+placeText()+'）">A '+zodiac(iv.asc)+'</span></div>'+left.substring(left.indexOf('</h3>')+5);
   bindWheelDrag();
 }
 function renderList(){
