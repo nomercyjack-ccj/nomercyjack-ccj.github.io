@@ -43,10 +43,14 @@ select{max-width:100%}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .row select{flex:0 1 auto}
 .tzwrap{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:12px}
-.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 4px}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 4px}
 .opts label{display:flex;align-items:center;gap:5px;min-height:34px;font-size:13px;user-select:none}
 .opts input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto}
 .opts .orbwrap{grid-column:span 2}
+.phase-card{display:flex;align-items:center;gap:10px}.phase-caption-row{font-weight:700;color:var(--fg);font-size:13px;white-space:nowrap;flex:0 0 auto}.phase-card .opts{flex:1;min-width:0}
+.opts .pt-time{font-size:11px;color:var(--muted);white-space:nowrap}
+.wheel-lock{min-height:30px;padding:2px 10px;font-size:12px;border-color:var(--line);color:var(--muted)}
+.wheel-lock.locked{background:var(--accent);border-color:var(--accent);color:#fff}
 .opts input[type=number]{width:58px;min-height:32px;padding:0 6px;font-size:15px}
 .hl-date{color:var(--hl);font-weight:700}
 .k0{--kc:var(--k0)}.k180{--kc:var(--k180)}.k90{--kc:var(--k90)}.k120{--kc:var(--k120)}
@@ -172,12 +176,13 @@ tr.mark td{color:var(--muted);font-size:12px}
 
 <div class="card" id="detail"></div>
 
-<div class="card">
+<div class="card phase-card">
+  <div class="phase-caption-row">相位選擇</div>
   <div class="opts">
     <label><input type="checkbox" id="oMoon"> 月</label>
     <label><input type="checkbox" id="oMerc"> 水</label>
-    <label><input type="checkbox" id="oF"> F</label>
-    <label><input type="checkbox" id="oV"> V</label>
+    <label><input type="checkbox" id="oF"> F <span class="pt-time">0:00</span></label>
+    <label><input type="checkbox" id="oV"> V <span class="pt-time">0:00</span></label>
     <label><input type="checkbox" id="oSq"> 刑 90°</label>
     <label><input type="checkbox" id="oTr"> 拱 120°</label>
     <label class="orbwrap"><input type="checkbox" id="oOrb"> 容許度 ±<input type="number" id="orb" min="0.5" max="10" step="0.5" value="3" inputmode="decimal" aria-label="容許度（度）">°</label>
@@ -685,7 +690,7 @@ function evRow(e,dayOnly,hideOrb){
 function tableHead(dayOnly){
   return '<tr><th>'+(dayOnly?'時間':'日期時間')+'</th><th>星體</th><th>相位</th><th>位置</th>'+(S.orbOn?'<th>容許度 ±'+S.orb+'° 範圍</th>':'')+'</tr>';
 }
-var WHEEL_ROT=0, WHEEL_MS=null;     // WHEEL_MS：星盤與星位列目前顯示的時刻（所選時區）；預設為所選日期當地 0:00
+var WHEEL_ROT=0, WHEEL_MS=null, WHEEL_LOCKED=false;     // WHEEL_MS：星盤與星位列目前顯示的時刻（所選時區）；預設為所選日期當地 0:00
 function wheelTime(){
   var p=S.sel.split('-'), mid=Date.UTC(+p[0],+p[1]-1,+p[2])-S.tz*H;
   if(WHEEL_MS===null||WHEEL_MS<mid||WHEEL_MS>=mid+D) WHEEL_MS=mid;
@@ -785,8 +790,19 @@ function buildZodiacWheelSvg(posList, rotDeg){
     var lblX=cx+rPlanet*Math.cos(dispRad), lblY=cy+rPlanet*Math.sin(dispRad);
     var col=POINT_COLORS[p.k]||PLANET_COLORS[p.k]||'#2563eb';
     svg+='<line x1="'+dotX.toFixed(1)+'" y1="'+dotY.toFixed(1)+'" x2="'+lblX.toFixed(1)+'" y2="'+lblY.toFixed(1)+'" stroke="'+col+'" stroke-width="1" opacity="0.7"/>';
-    svg+='<circle cx="'+dotX.toFixed(1)+'" cy="'+dotY.toFixed(1)+'" r="3" fill="'+col+'"/>';
-    svg+='<text x="'+lblX.toFixed(1)+'" y="'+lblY.toFixed(1)+'" fill="'+col+'" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="rotate('+(-rotDeg)+' '+lblX.toFixed(1)+' '+lblY.toFixed(1)+')">'+p.k+'</text>';
+    var ux=Math.cos(trueRad), uy=Math.sin(trueRad), px=-uy, py=ux;
+    if(p.k==='F'||p.k==='V'){
+      var tipX=dotX+ux*5.5, tipY=dotY+uy*5.5, baseX=dotX-ux*3.5, baseY=dotY-uy*3.5;
+      svg+='<polygon points="'+tipX.toFixed(1)+','+tipY.toFixed(1)+' '+(baseX+px*3.8).toFixed(1)+','+(baseY+py*3.8).toFixed(1)+' '+(baseX-px*3.8).toFixed(1)+','+(baseY-py*3.8).toFixed(1)+'" fill="'+col+'"><title>'+p.k+'</title></polygon>';
+      svg+='<text x="'+lblX.toFixed(1)+'" y="'+lblY.toFixed(1)+'" fill="'+col+'" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="rotate('+(-rotDeg)+' '+lblX.toFixed(1)+' '+lblY.toFixed(1)+')">'+p.k+'</text>';
+    }else if(p.k==='A'){
+      var aTipX=dotX+ux*6, aTipY=dotY+uy*6, aTailX=dotX-ux*4, aTailY=dotY-uy*4;
+      svg+='<path d="M '+aTailX.toFixed(1)+' '+aTailY.toFixed(1)+' L '+aTipX.toFixed(1)+' '+aTipY.toFixed(1)+' M '+(aTipX-ux*4-px*3).toFixed(1)+' '+(aTipY-uy*4-py*3).toFixed(1)+' L '+aTipX.toFixed(1)+' '+aTipY.toFixed(1)+' L '+(aTipX-ux*4+px*3).toFixed(1)+' '+(aTipY-uy*4+py*3).toFixed(1)+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><title>A 上升點</title></path>';
+      svg+='<text x="'+lblX.toFixed(1)+'" y="'+lblY.toFixed(1)+'" fill="'+col+'" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="rotate('+(-rotDeg)+' '+lblX.toFixed(1)+' '+lblY.toFixed(1)+')">A</text>';
+    }else{
+      svg+='<circle cx="'+dotX.toFixed(1)+'" cy="'+dotY.toFixed(1)+'" r="3" fill="'+col+'"/>';
+      svg+='<text x="'+lblX.toFixed(1)+'" y="'+lblY.toFixed(1)+'" fill="'+col+'" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="rotate('+(-rotDeg)+' '+lblX.toFixed(1)+' '+lblY.toFixed(1)+')">'+p.k+'</text>';
+    }
   });
   svg+='</g><circle cx="'+cx+'" cy="'+cy+'" r="3" fill="var(--muted)"/></svg>';
   return svg;
@@ -814,6 +830,7 @@ function bindWheelDrag(){
     }
   }
   svg.onmousedown=svg.ontouchstart=function(ev){
+    if(WHEEL_LOCKED) return;
     dragging=true; startAngle=getAngle(ev); baseRot=WHEEL_ROT;
     if(ev.cancelable) ev.preventDefault();
   };
@@ -828,10 +845,16 @@ function bindWheelDrag(){
   window.addEventListener('touchmove',mm,{passive:true});
   window.addEventListener('mouseup',mu);
   window.addEventListener('touchend',mu);
-  var bL=$('wheelRotL'), bR=$('wheelRotR'), b0=$('wheelRot0');
+  var bL=$('wheelRotL'), bR=$('wheelRotR'), b0=$('wheelRot0'), bLock=$('wheelLock');
+  if(bLock){
+    bLock.classList.toggle('locked',WHEEL_LOCKED);
+    bLock.setAttribute('aria-pressed',WHEEL_LOCKED?'true':'false');
+    bLock.textContent=WHEEL_LOCKED?'已鎖定':'鎖定';
+    bLock.onclick=function(){ WHEEL_LOCKED=!WHEEL_LOCKED; renderDetail(); };
+  }
   if(bL) bL.onclick=function(){ stepWheel(15*60000); };
   if(bR) bR.onclick=function(){ stepWheel(2*H); };
-  if(b0) b0.onclick=function(){ WHEEL_ROT=0; WHEEL_MS=null; renderDetail(); };
+  if(b0) b0.onclick=function(){ if(!WHEEL_LOCKED) WHEEL_ROT=0; WHEEL_MS=null; renderDetail(); };
 }
 function renderDetail(){
   var box=$('detail');
@@ -889,13 +912,15 @@ function renderDetail(){
   function pt(k,n,lon){ var sIdx=Math.floor(lon/30); return {k:k,n:n,lon:lon,shortText:k+SIGN_SHORT[sIdx]+Math.floor(lon-30*sIdx),fullText:n+' '+zodiac(lon)}; }
   var pts=posList.concat([pt('F','幸運點 Part of Fortune',fortuneLon(iv.asc,lonAt(BODIES[0],wMs),lonAt(BODIES[1],wMs))),pt('V','宿命點 Vertex',iv.vtx),pt('A','上升點 Ascendant',iv.asc)]);
   function badge(p){
-    return '<span class="planet-pos-badge" title="'+p.fullText+'"><i class="planet-pos-dot" style="background:'+(POINT_COLORS[p.k]||PLANET_COLORS[p.k]||'#2563eb')+'"></i>'+p.shortText+'</span>';
+    var col=POINT_COLORS[p.k]||PLANET_COLORS[p.k]||'#2563eb';
+    if(p.k==='F'||p.k==='V') return '<span class="planet-pos-badge" title="'+p.fullText+'"><span style="color:'+col+';font-size:11px">▲</span>'+p.k+p.shortText.slice(1)+'</span>';
+    return '<span class="planet-pos-badge" title="'+p.fullText+'"><i class="planet-pos-dot" style="background:'+col+'"></i>'+p.shortText+'</span>';
   }
-  var stripPts=[pts[0],pts[1],pts[10],pts[11],pts[12]].concat(pts.slice(2,10));      // 日 月 F V ／ 水 金 火 木 ／ 土 天 海 冥
-  $('wheelBox').innerHTML='<div class="wheel-head"><h3>星盤</h3></div>'+buildZodiacWheelSvg(pts,WHEEL_ROT)
-    +'<div class="wheel-ctrl"><button type="button" id="wheelRotL" aria-label="時間往後 15 分鐘">−15分鐘</button><button type="button" id="wheelRot0">歸零</button><button type="button" id="wheelRotR" aria-label="時間往後 2 小時">↻</button></div>';
+  var stripPts=[pts[0],pts[1],pts[10],pts[11]].concat(pts.slice(2,10));      // 日 月 F V ／ 水 金 火 木 ／ 土 天 海 冥（不列 A）
+  $('wheelBox').innerHTML='<div class="wheel-head"><h3>星盤</h3><button type="button" id="wheelLock" class="wheel-lock" aria-pressed="'+(WHEEL_LOCKED?'true':'false')+'">'+(WHEEL_LOCKED?'已鎖定':'鎖定')+'</button></div>'+buildZodiacWheelSvg(pts,WHEEL_ROT)
+    +'<div class="wheel-ctrl"><button type="button" id="wheelRotL" aria-label="時間往後 15 分鐘">−15分鐘</button><button type="button" id="wheelRot0">歸零</button><button type="button" id="wheelRotR" aria-label="時間往後 2 小時">+2小時</button></div>';
   $('posStrip').innerHTML=stripPts.map(badge).join('');
-  box.innerHTML='<div class="detail-title-row"><h3>'+title+'</h3><span class="asc-mark" title="上升點 A；計算地點：'+OBSERVER.name+'（'+placeText()+'）">A '+zodiac(iv.asc)+'</span></div>'+left.substring(left.indexOf('</h3>')+5);
+  box.innerHTML='<div class="detail-title-row"><h3>'+title+'</h3><span class="asc-mark" title="上升點 A；計算地點：'+OBSERVER.name+'（'+placeText()+'）">↑ A '+zodiac(iv.asc)+'</span></div>'+left.substring(left.indexOf('</h3>')+5);
   bindWheelDrag();
 }
 function renderList(){
