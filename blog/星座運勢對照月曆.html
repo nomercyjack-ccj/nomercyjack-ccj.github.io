@@ -25,6 +25,8 @@ body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Noto Sans TC",
 h1{font-size:20px;margin:6px 0 10px}
 .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:6px 0 12px}
 .topbar h1{margin:0}
+.topbar .row{flex:1 1 auto}
+.topbar #today{margin-left:auto}      /* 今天、→、時區 推到最右端 */
 #listbox .option-strip{margin-left:0}      /* 與其他標題的說明文字一樣，緊接在標題右方 */
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
 .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
@@ -169,7 +171,7 @@ button:disabled{opacity:.4;cursor:default}
 button:disabled:hover{border-color:var(--line)}
 .detail-title-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-bottom:4px}
 #detail .detail-title-row h3{margin:0;font-size:17px}
-.now-row{margin:0 0 6px}
+.now-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
 .now-row .now{padding:0 12px;font-size:12px;line-height:1.6;border-radius:6px;font-weight:700;background:var(--accent);border-color:var(--accent);color:#fff}
 .asc-mark{margin-left:auto;display:inline-flex;align-items:center;padding:1px 7px;border:1px solid #db2777;border-radius:6px;color:#db2777;font-size:12px;font-weight:800;white-space:nowrap}
 .wheel-ctrl{display:flex;gap:4px;align-items:center;margin-top:2px;font-size:11px}
@@ -279,7 +281,7 @@ button:disabled:hover{border-color:var(--line)}
 
 
 <div class="legend muted foot-row" id="legend"></div>
-<div class="muted foot-row" id="legendNote">星位以地心、視黃經（回歸黃道）計算，使用 Astronomy Engine（MIT 授權，由 CDN 載入，需連網）；與 Swiss Ephemeris 比對，各星位差距在 15 角秒以內。<br>A（上升點）、F（幸運點）、V（宿命點）與日月食可見度的觀測地點依所選時區取代表城市（UTC+8＝台北）。F、V 相位只取所選日期地點凌晨 0:00 計算一次。<br>星盤：鎖定時不能旋轉，會記住鎖定當下的參考點位置，下次開啟自動還原。相位選擇的勾選不會記憶，每次開啟皆為全取消。</div>
+<div class="muted foot-row" id="legendNote">星位以地心、視黃經（回歸黃道）計算，使用 Astronomy Engine（MIT 授權，由 CDN 載入，需連網）。<br>A（上升點）、F（幸運點）、V（宿命點）與日月食可見度的觀測地點依所選時區取代表城市（UTC+8＝台北）。<br>星盤：鎖定時不能旋轉，會記住鎖定當下的參考點位置，下次開啟自動還原。相位選擇的勾選不會記憶，每次開啟皆為全取消。</div>
 <div class="muted foot-row" id="calendarLegend">月曆標記：<span class="chip s-new" style="display:inline-flex;vertical-align:middle"><b>朔</b></span> 新月 <span class="chip s-full" style="display:inline-flex;vertical-align:middle"><b>望</b></span> 滿月 <span class="chip s-solar" style="display:inline-flex;vertical-align:middle"><b>日食</b></span><span class="chip s-lunar" style="display:inline-flex;vertical-align:middle"><b>月食</b></span> <span class="chip s-ret" style="display:inline-flex;vertical-align:middle"><b>水逆開始</b></span> 行星開始逆行。 <span class="chip s-dir" style="display:inline-flex;vertical-align:middle"><b>水順行</b></span> 行星恢復順行。</div>
 
 </div>
@@ -1044,9 +1046,9 @@ function renderDetail(){
   var iv=ascVertex(wMs);      // 星盤與星位列取實際值（F、V、A 以所選時區的代表城市計算）
   var pts=posList.concat([pt('F','幸運點 Part of Fortune',fortuneLon(iv.asc,lonAt(BODIES[0],wMs),lonAt(BODIES[1],wMs))),pt('V','宿命點 Vertex',iv.vtx),pt('A','上升點 Ascendant',iv.asc)]);
   var titleRow='<div class="detail-title-row"><h3>'+title+'</h3>'
-    +'<span class="time-ctrl"><button type="button" id="timeM" title="星盤時間 −1 分鐘" aria-label="星盤時間 −1 分鐘">−</button><button type="button" id="timeP" title="星盤時間 +1 分鐘" aria-label="星盤時間 +1 分鐘">+</button></span>'
     +'<span class="asc-mark" title="上升點 A；計算地點：'+placeText()+'">↑ A '+zodiac(iv.asc)+'</span></div>'
-    +'<div class="now-row"><button type="button" id="timeNow" class="now" title="移到目前時間（星盤與星位同步；日期不同時一併切換）">NOW</button></div>';
+    +'<div class="now-row"><button type="button" id="timeNow" class="now" title="移到目前時間（星盤與星位同步；日期不同時一併切換）">NOW</button>'
+    +'<span class="time-ctrl"><button type="button" id="timeM" title="星盤時間 −1 分鐘" aria-label="星盤時間 −1 分鐘">−</button><button type="button" id="timeP" title="星盤時間 +1 分鐘" aria-label="星盤時間 +1 分鐘">+</button></span></div>';
   var lk=WHEEL_LOCKED;
   var wheel='<div class="wheel-box" title="'+(lk?'已鎖定：按「已鎖定」解鎖後才能旋轉':'拖曳黃道圓盤可旋轉')+'">'
     +'<div class="wheel-head"><span class="wheel-title"><h3>星盤</h3><span class="wheel-ref" id="wheelRef" aria-label="轉盤參考點" title="轉盤參考點（星盤左緣的固定三角標記）：歸零時春分點指向牡羊 0°，轉動星盤時此處讀數隨之改變"><i class="ref-tri"></i><span id="wheelRefTxt">'+refText(WHEEL_ROT)+'</span></span></span><button type="button" id="wheelLock" class="wheel-lock'+(lk?' locked':'')+'" aria-pressed="'+(lk?'true':'false')+'" title="鎖定時不能旋轉，並記住目前參考點位置（下次開啟自動還原）">'+(lk?'已鎖定':'鎖定')+'</button></div>'
